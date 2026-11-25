@@ -245,7 +245,7 @@ docker run --rm mitre/vulcan:2.5.0 bundle exec rails runner "puts Vulcan::VERSIO
 # expect: 2.5.0
 ```
 
-**5. The Iron Bank merge request opened.** Confirm the "Open the Iron Bank merge request" step is green, then check the [Vulcan project on repo1](https://repo1.dso.mil/dsop/mitre/security-automation-framework/vulcan) (project `17073`) for a new merge request from `Automated Vulcan Release`. It should update `hardening_manifest.yaml` so `tags[0]`, the `org.opencontainers.image.version` label, and both `resources` entries point at `2.5.0` and at the amd64/arm64 digests by `sha256:`. A human on the repo1 side reviews and merges it; the release is not "on Iron Bank" until they do.
+**5. The Iron Bank merge request opened.** This step is `continue-on-error`, so the run stays green whether or not it worked — check the step itself, then check the [Vulcan project on repo1](https://repo1.dso.mil/dsop/mitre/security-automation-framework/vulcan) (project `17073`) for a new merge request from `Automated Vulcan Release`. It should update `hardening_manifest.yaml` so `tags[0]`, the `org.opencontainers.image.version` label, and both `resources` entries point at `2.5.0` and at the amd64/arm64 digests by `sha256:`. A human on the repo1 side reviews and merges it; the release is not "on Iron Bank" until they do.
 
 ## Image tags
 
@@ -316,7 +316,11 @@ Registry propagation can lag by seconds; the digest-resolution step already retr
 
 ### The Iron Bank step failed
 
-The image is already on DockerHub at this point; only the repo1 merge request is missing. Re-running the whole workflow is the simplest fix and is safe. If the step fails on authentication, the `SAF_IRONBANK_REPO1_PAT` / `SAF_IRONBANK_REPO1_USERNAME` organization secrets need attention — repo1 personal access tokens expire.
+This step is `continue-on-error`, so it does not fail the run, and the image is already on DockerHub by the time it executes — only the repo1 merge request is missing. Re-running the whole workflow is safe.
+
+**It is expected to fail at present.** The `update_commands` rewrite the `ARG VULCAN_VERSION=` line in repo1's `Dockerfile` and `Dockerfile.arm64`, and those files are not yet in the state it expects: `vulcan-mainline` has neither, and `vulcan` is missing `Dockerfile.arm64`. `sed` exits 0 when it matches nothing, so the paired `grep -qxF` assertion is what surfaces it. Once the Iron Bank maintainers have merged both files, remove the `continue-on-error` so a genuine failure is loud again.
+
+If the step fails on authentication instead, the `SAF_IRONBANK_REPO1_PAT` / `SAF_IRONBANK_REPO1_USERNAME` organization secrets need attention — repo1 personal access tokens expire.
 
 ## Hotfix / emergency release
 

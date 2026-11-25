@@ -191,8 +191,10 @@ jobs:
             echo "Resolved linux/$arch = $digest"
           done
 
+      # Continue even if the replace fails, because the correct files may not be created on repo1 yet.
       - name: Open the Iron Bank merge request
         uses: mitre/ironbank_release_action@1c14c27db1c37e894f8042ac2edcde08d445882d # v1
+        continue-on-error: true
         with:
           name: Vulcan
           version: ${{ inputs.version }}
