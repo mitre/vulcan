@@ -35,7 +35,7 @@ No workflow has a `push: tags:` trigger. `git push origin v2.5.0` fires zero wor
 |------|---------|---------|
 | `ci.yml` | push to `master`, pull requests | Lint, security scans, frontend + backend test shards, SonarCloud. **Has no release trigger and does not build images.** |
 | `release.yml` | `release: published` only | Verifies the tag, then publishes the stable image and the Iron Bank merge request. |
-| `mainline.yml` | push to `master`, `workflow_dispatch` | Publishes the bleeding-edge image (`<git-sha>` + `latest`) and a merge request against the separate `vulcan-mainline` repo1 project. Builds on the free emulated driver (~65 min), so routine master pushes never spend shared Build Cloud minutes; superseded pushes are cancelled. |
+| `mainline.yml` | push to `master`, `workflow_dispatch` | Publishes the bleeding-edge image (`<git-sha>` + `latest`) and a merge request against the same `vulcan` repo1 project that `release.yml` uses. Builds on the free emulated driver (~65 min), so routine master pushes never spend shared Build Cloud minutes; superseded pushes are cancelled. |
 | `docker-publish.yml` | `workflow_call` only | The shared build-and-push implementation that `release.yml` and `mainline.yml` both call. Not runnable on its own. |
 | `docs.yml` | push to `master` touching `docs/`, pull requests, `workflow_dispatch` | Builds and deploys the VitePress site to GitHub Pages. |
 | `dependabot.yml` | `pull_request_target` | Auto-approves and merges Dependabot pull requests. |
@@ -245,7 +245,7 @@ docker run --rm mitre/vulcan:2.5.0 bundle exec rails runner "puts Vulcan::VERSIO
 # expect: 2.5.0
 ```
 
-**5. The Iron Bank merge request opened.** This step is `continue-on-error`, so the run stays green whether or not it worked — check the step itself, then check the [Vulcan project on repo1](https://repo1.dso.mil/dsop/mitre/security-automation-framework/vulcan) (project `17073`) for a new merge request from `Automated Vulcan Release`. It should update `hardening_manifest.yaml` so `tags[0]`, the `org.opencontainers.image.version` label, and both `resources` entries point at `2.5.0` and at the amd64/arm64 digests by `sha256:`. A human on the repo1 side reviews and merges it; the release is not "on Iron Bank" until they do.
+**5. The Iron Bank merge request opened.** This step is `continue-on-error`, so the run stays green whether or not it worked — check the step itself, then check the [Vulcan project on repo1](https://repo1.dso.mil/dsop/mitre/security-automation-framework/vulcan) (project `17073`) for a new merge request from `Automated Vulcan Release`. It should update `hardening_manifest.yaml` so `tags` (the whole list, to `["2.5.0", "release-latest"]`), the `org.opencontainers.image.version` label, and both `resources` entries point at `2.5.0` and at the amd64/arm64 digests by `sha256:`. A human on the repo1 side reviews and merges it; the release is not "on Iron Bank" until they do.
 
 ## Image tags
 
@@ -264,6 +264,27 @@ The git tag is `v2.5.0`; the image tag is `2.5.0`. `release.yml` strips the pref
 - **Architectures**: `linux/amd64` and `linux/arm64` — built under QEMU on the runner by default, or on native Build Cloud machines when opted in. Both produce the same two-architecture manifest list, and the publish fails if either architecture is missing from the registry afterwards.
 - **Base**: Red Hat UBI 9 Minimal, with Ruby and jemalloc compiled from source and YJIT enabled. The exact Ruby and Node versions come from `.ruby-version` and `.nvmrc` via `docker-bake.hcl`; `spec/config/toolchain_version_consistency_spec.rb` keeps them aligned.
 - **Iron Bank** currently pulls the amd64 image only, even though both architectures are published and both digests are recorded in the manifest.
+
+### One Iron Bank project for all four tags
+
+Both workflows file their merge requests against the **same** repo1 project — `vulcan` (`17073`). The separate `vulcan-mainline` project (`19019`) is no longer written to.
+
+This works because a hardening manifest's `tags` is a list, not a single value — [Iron Bank's manifest reference](https://docs-ironbank.dso.mil/hardening/manifest/) says the list "may contain more broad tags". What a repo1 project cannot do is describe two source versions at once: it has one `Dockerfile`, one `Dockerfile.arm64` and one manifest on `master`. So the two cadences take turns, and each merge request declares only the tags its own build published:
+
+| Trigger | `tags` written to the manifest | Registry result |
+|---------|--------------------------------|-----------------|
+| push to `master` | `["<git-sha>", "latest"]` | adds `<git-sha>`, moves `latest` |
+| `release: published` | `["<x.y.z>", "release-latest"]` | adds `<x.y.z>`, moves `release-latest` |
+
+Earlier builds' tags are not removed by a later one — Iron Bank's [re-scanning note](https://docs-ironbank.dso.mil/blog/2025/image-rescanning/) describes old tags persisting in the published registry after the manifest has moved on — so all four kinds accumulate under `registry1.dso.mil/ironbank/mitre/saf/vulcan`. `docker-publish.yml` replaces the whole list rather than only `tags[0]`, which is what stops a mainline build from inheriting the previous release's `release-latest` and silently moving the stable pointer onto an unreleased commit.
+
+**This is an experiment**, testing whether the `-mainline` repo1 projects are needed at all. Three things to watch:
+
+- **Merge request volume.** The release project now gets one merge request per `master` push; that churn used to be isolated in `vulcan-mainline`, and each one needs a human reviewer on the repo1 side. If it proves too noisy, the build cadence question below is the lever — a daily schedule rather than per-push would cut the volume by roughly 90%.
+- **The product page version.** The first tag in the list is the authoritative one and is what ironbank.dso.mil displays. It will now alternate between a semver and a 40-character SHA, depending on which pipeline ran last.
+- **Colliding merge requests.** A mainline and a release merge request open at the same time both touch `hardening_manifest.yaml` and both Dockerfiles, so whichever merges second needs a rebase. The commit author name — `Automated Vulcan Mainline` against `Automated Vulcan Release` — is what tells them apart in the repo1 UI.
+
+To go back to the two-project split, point `mainline.yml` at project `19019` and `vulcan-mainline.git` again. Nothing else changes.
 
 ::: tip Open question: how often should `master` be built?
 `mainline.yml` builds a full two-architecture image on **every** push to `master`, which is about an hour of runner time each (free, but not nothing — it occupies an organization concurrency slot, and superseded pushes are cancelled rather than queued). For a bleeding-edge tag that is arguably more than it needs.
@@ -318,7 +339,7 @@ Registry propagation can lag by seconds; the digest-resolution step already retr
 
 This step is `continue-on-error`, so it does not fail the run, and the image is already on DockerHub by the time it executes — only the repo1 merge request is missing. Re-running the whole workflow is safe.
 
-**It is expected to fail at present.** The `update_commands` rewrite the `ARG VULCAN_VERSION=` line in repo1's `Dockerfile` and `Dockerfile.arm64`, and those files are not yet in the state it expects: `vulcan-mainline` has neither, and `vulcan` is missing `Dockerfile.arm64`. `sed` exits 0 when it matches nothing, so the paired `grep -qxF` assertion is what surfaces it. Once the Iron Bank maintainers have merged both files, remove the `continue-on-error` so a genuine failure is loud again.
+**The repo1 side has to be in place first.** The `update_commands` rewrite `hardening_manifest.yaml` and the `ARG VULCAN_VERSION=` line in both `Dockerfile` and `Dockerfile.arm64`. Those files are present on project `17073`'s `development` and `master` branches, so the rewrite should apply — but `sed` exits 0 when it matches nothing, which is why each one is paired with a `grep -qxF` assertion that the value was actually written. The step stays `continue-on-error` while the consolidation above is being validated; once one mainline and one release merge request have both landed on `17073`, drop it so a genuine failure is loud again.
 
 If the step fails on authentication instead, the `SAF_IRONBANK_REPO1_PAT` / `SAF_IRONBANK_REPO1_USERNAME` organization secrets need attention — repo1 personal access tokens expire.
 

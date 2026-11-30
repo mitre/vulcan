@@ -22,6 +22,19 @@ on:
           mainline). Must equal the first entry of tag_suffixes.
         required: true
         type: string
+      ironbank_moving_tag:
+        description: >-
+          The moving pointer tag this build publishes alongside the immutable
+          one: `latest` for mainline, `release-latest` for releases. Written as
+          the second entry of the hardening manifest's `tags` list.
+
+          The manifest's whole list is replaced rather than only its first
+          entry, because one repo1 project now serves both cadences. A build
+          must declare exactly the tags it published and no others: leaving a
+          previous build's `release-latest` in place on a mainline manifest
+          would move the stable pointer onto an unreleased master commit.
+        required: true
+        type: string
       ironbank_project_id:
         description: 'Numeric repo1 project id to open the merge request against.'
         required: true
@@ -97,6 +110,25 @@ jobs:
         with:
           username: ${{ vars.DOCKER_USER }}
           password: ${{ secrets.DOCKER_PAT }}
+
+      # The DockerHub tags and the Iron Bank tags are described by separate
+      # inputs, so they can disagree. They must not: the manifest would then
+      # name a tag that was never pushed. Checked before the ~65 minute build
+      # rather than after it.
+      - name: The Iron Bank tags must match the tags being pushed
+        shell: bash
+        env:
+          TAG_SUFFIXES: ${{ inputs.tag_suffixes }}
+          VERSION: ${{ inputs.version }}
+          MOVING_TAG: ${{ inputs.ironbank_moving_tag }}
+        run: |
+          set -euo pipefail
+          expected="$VERSION,$MOVING_TAG"
+          if [[ "$TAG_SUFFIXES" != "$expected" ]]; then
+            echo "::error::tag_suffixes is '$TAG_SUFFIXES' but version + ironbank_moving_tag give '$expected'. The Iron Bank manifest would name tags that were not pushed."
+            exit 1
+          fi
+          echo "Publishing mitre/vulcan:$VERSION and :$MOVING_TAG; the Iron Bank manifest will declare both."
 
       # Fail on an unknown driver, and record the chosen one, so the path
       # taken is never silent.
@@ -207,7 +239,7 @@ jobs:
           # `sed` exits 0 when it matches nothing, so each one is paired with a
           # `grep -qxF` assertion that the value was actually written.
           update_commands: |
-            yq e -i '.tags[0]=\"${{ inputs.version }}\" | .labels.\"org.opencontainers.image.version\"=\"${{ inputs.version }}\" | .resources[0].tag=\"mitre/vulcan:${{ inputs.version }}\" | .resources[0].url=\"docker://docker.io/mitre/vulcan@${{ steps.digests.outputs.amd64 }}\" | .resources[1].tag=\"mitre/vulcan:${{ inputs.version }}.arm64\" | .resources[1].url=\"docker://docker.io/mitre/vulcan@${{ steps.digests.outputs.arm64 }}\"' hardening_manifest.yaml
+            yq e -i '.tags=[\"${{ inputs.version }}\", \"${{ inputs.ironbank_moving_tag }}\"] | .labels.\"org.opencontainers.image.version\"=\"${{ inputs.version }}\" | .resources[0].tag=\"mitre/vulcan:${{ inputs.version }}\" | .resources[0].url=\"docker://docker.io/mitre/vulcan@${{ steps.digests.outputs.amd64 }}\" | .resources[1].tag=\"mitre/vulcan:${{ inputs.version }}.arm64\" | .resources[1].url=\"docker://docker.io/mitre/vulcan@${{ steps.digests.outputs.arm64 }}\"' hardening_manifest.yaml
             sed -i 's/^ARG VULCAN_VERSION=.*/ARG VULCAN_VERSION=${{ inputs.version }}/' Dockerfile
             grep -qxF 'ARG VULCAN_VERSION=${{ inputs.version }}' Dockerfile || { echo 'Iron Bank update failed: Dockerfile has no line ARG VULCAN_VERSION=${{ inputs.version }} after sed'; exit 1; }
             sed -i 's/^ARG VULCAN_VERSION=.*/ARG VULCAN_VERSION=${{ inputs.version }}.arm64/' Dockerfile.arm64

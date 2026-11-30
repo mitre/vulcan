@@ -101,6 +101,7 @@ jobs:
       ref: ${{ needs.verify.outputs.sha }}
       tag_suffixes: "${{ needs.verify.outputs.version }},release-latest"
       version: ${{ needs.verify.outputs.version }}
+      ironbank_moving_tag: release-latest
       # Set the RELEASE_BUILDER repository variable to `cloud` for a fast
       # release, and unset it afterwards. A repository variable is used rather
       # than an input because inputs are empty on this trigger.
