@@ -8,7 +8,8 @@ on:
       - '*.md'
       - 'LICENSE'
       - '.github/workflows/docs.yml'
-      - '.github/workflows/release.yml'
+      - '.github/workflows/push-to-docker.yml'
+      - '.github/workflows/push-to-docker-main.yml'
       - '.github/workflows/dependabot.yml'
   pull_request:
     branches: [master]
@@ -17,7 +18,8 @@ on:
       - '*.md'
       - 'LICENSE'
       - '.github/workflows/docs.yml'
-      - '.github/workflows/release.yml'
+      - '.github/workflows/push-to-docker.yml'
+      - '.github/workflows/push-to-docker-main.yml'
       - '.github/workflows/dependabot.yml'
 
 concurrency:

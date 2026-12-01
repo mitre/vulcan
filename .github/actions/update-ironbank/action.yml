@@ -1,0 +1,127 @@
+name: Update Iron Bank
+description: >-
+  Opens an Iron Bank issue and merge request on repo1 that points the hardening
+  manifest and both Dockerfiles at a published image.
+
+inputs:
+  version:
+    description: 'Release version (x.y.z, no v prefix) or the 40-character commit SHA.'
+    required: true
+  moving-tag:
+    description: >-
+      The moving pointer tag this build published: latest or release-latest.
+      Written as the second entry of the manifest's `tags` list.
+
+      The whole list is replaced rather than only its first entry, because one
+      repo1 project serves both cadences. A build must declare exactly the tags
+      it published and no others: leaving a previous build's `release-latest`
+      on a mainline manifest would move the stable pointer onto an unreleased
+      master commit.
+    required: true
+  project-id:
+    description: 'Numeric repo1 project id to open the issue and merge request against.'
+    required: true
+  project-name:
+    description: 'repo1 project name under dsop/mitre/security-automation-framework.'
+    required: true
+  commit-author-name:
+    description: >-
+      Author of the commit pushed to repo1. Both cadences file against one
+      project, so this is what tells a repo1 reviewer which one a merge request
+      came from.
+    required: true
+  username:
+    description: 'repo1 username. Passed in because the `secrets` context is not available inside a composite action.'
+    required: true
+  token:
+    description: 'repo1 personal access token.'
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # These values are interpolated into a shell string that the Iron Bank
+    # action runs through `eval`, and an empty one would quietly write
+    # `ARG VULCAN_VERSION=` or a manifest tag of "". Checked here rather than
+    # trusted from the caller.
+    - name: Validate inputs
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        MOVING_TAG: ${{ inputs.moving-tag }}
+      run: |
+        set -euo pipefail
+        if [[ ! "$VERSION" =~ ^[0-9a-f]{40}$ ]] && [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::version is '$VERSION'; expected a 40-character commit SHA or x.y.z with no v prefix."
+          exit 1
+        fi
+        case "$MOVING_TAG" in
+          latest|release-latest) ;;
+          *)
+            echo "::error::moving-tag is '$MOVING_TAG'; expected 'latest' or 'release-latest'."
+            exit 1
+            ;;
+        esac
+        echo "Iron Bank manifest will declare tags [$VERSION, $MOVING_TAG]"
+
+    # The hardening manifest needs the per-architecture digests, not the
+    # manifest list digest, because repo1 imports one resource per Dockerfile.
+    - name: Resolve the amd64 and arm64 digests for the published image
+      id: digests
+      shell: bash
+      env:
+        TAG: mitre/vulcan:${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        # DockerHub's read path can lag the push by a few seconds.
+        for attempt in 1 2 3 4 5; do
+          if manifest="$(docker buildx imagetools inspect "$TAG" --raw 2>/dev/null)"; then
+            break
+          fi
+          if (( attempt == 5 )); then
+            echo "::error::Manifest lookup for $TAG failed after 5 attempts."
+            exit 1
+          fi
+          echo "Manifest for $TAG not available yet (attempt $attempt/5); retrying in 5s"
+          sleep 5
+        done
+        for arch in amd64 arm64; do
+          digest="$(jq -er --arg arch "$arch" '
+            .manifests[] | select(.platform.os == "linux" and .platform.architecture == $arch) | .digest
+          ' <<< "$manifest")"
+          echo "$arch=$digest" >> "$GITHUB_OUTPUT"
+          echo "Resolved linux/$arch = $digest"
+        done
+
+    - name: Open an Iron Bank issue and merge request for the published image
+      uses: mitre/ironbank_release_action@1c14c27db1c37e894f8042ac2edcde08d445882d # v1
+      env:
+        VULCAN_VERSION: ${{ inputs.version }}
+        VULCAN_MOVING_TAG: ${{ inputs.moving-tag }}
+        DOCKER_SHA: ${{ steps.digests.outputs.amd64 }}
+        DOCKER_SHA_ARM64: ${{ steps.digests.outputs.arm64 }}
+      with:
+        name: Vulcan
+        version: ${{ inputs.version }}
+        ironbank_pat: ${{ inputs.token }}
+        ironbank_username: ${{ inputs.username }}
+        ironbank_project_id: ${{ inputs.project-id }}
+        ironbank_project_clone_url: repo1.dso.mil/dsop/mitre/security-automation-framework/${{ inputs.project-name }}.git
+        git_commit_author_name: ${{ inputs.commit-author-name }}
+        git_commit_author_email: saf@mitre.org
+        # `sed` exits 0 when it matches nothing, so each one is paired with a
+        # `grep -qxF` assertion that the value was actually written.
+        update_commands: |
+          yq e -i '
+            .tags = [strenv(VULCAN_VERSION), strenv(VULCAN_MOVING_TAG)] |
+            .tags[] style=\"double\" |
+            .labels.\"org.opencontainers.image.version\" = strenv(VULCAN_VERSION) |
+            .resources[0].tag = \"mitre/vulcan:\" + strenv(VULCAN_VERSION) |
+            .resources[0].url = \"docker://docker.io/mitre/vulcan@\" + strenv(DOCKER_SHA) |
+            .resources[1].tag = \"mitre/vulcan:\" + strenv(VULCAN_VERSION) + \".arm64\" |
+            .resources[1].url = \"docker://docker.io/mitre/vulcan@\" + strenv(DOCKER_SHA_ARM64)
+          ' hardening_manifest.yaml
+          sed -i \"s|^ARG VULCAN_VERSION=.*|ARG VULCAN_VERSION=$VULCAN_VERSION|\" Dockerfile
+          grep -qxF \"ARG VULCAN_VERSION=$VULCAN_VERSION\" Dockerfile || { echo \"Iron Bank update failed: Dockerfile has no line ARG VULCAN_VERSION=$VULCAN_VERSION after sed\"; exit 1; }
+          sed -i \"s|^ARG VULCAN_VERSION=.*|ARG VULCAN_VERSION=$VULCAN_VERSION.arm64|\" Dockerfile.arm64
+          grep -qxF \"ARG VULCAN_VERSION=$VULCAN_VERSION.arm64\" Dockerfile.arm64 || { echo \"Iron Bank update failed: Dockerfile.arm64 has no line ARG VULCAN_VERSION=$VULCAN_VERSION.arm64 after sed\"; exit 1; }

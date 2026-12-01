@@ -6,7 +6,7 @@ A Vulcan release is **two human steps and one automated step**:
 
 1. **You** land a version-bump pull request on `master` (version files, changelog, release-notes page) and wait for CI to go green.
 2. **You** publish a GitHub Release in the web UI. Publishing creates the tag.
-3. **`release.yml`** reacts to the `release: published` event: it verifies the tag is releasable, builds the multi-arch image, pushes it to DockerHub, submits an SBOM, and opens a merge request against Vulcan's Iron Bank project on repo1.
+3. **`push-to-docker.yml`** reacts to the `release: published` event: it verifies the tag, builds the multi-arch image, pushes it to DockerHub, submits an SBOM, and opens a merge request against Vulcan's Iron Bank project on repo1.
 
 That is the whole process. There is nothing else, and nothing happens before step 2.
 
@@ -17,7 +17,7 @@ No workflow has a `push: tags:` trigger. `git push origin v2.5.0` fires zero wor
 ### What is automated
 
 - Building `linux/amd64` + `linux/arm64` images and pushing `mitre/vulcan:<x.y.z>` and `mitre/vulcan:release-latest`. This takes about an hour on the free default driver (see [The two build drivers](#the-two-build-drivers)).
-- Checking, before the build, that the tag is semver, that `VERSION` at the tagged commit equals the tag, that the commit is on `master`, and that `ci.yml` concluded success for that exact commit.
+- Checking, before the build, that the tag is semver and that `VERSION` at the tagged commit equals the tag. CI is not re-checked and the commit's branch is not checked; branch protection and (once configured) a tag ruleset are the controls for those.
 - SBOM generation and submission to the GitHub dependency graph.
 - Opening the Iron Bank merge request on repo1 with both per-architecture digests.
 
@@ -34,9 +34,10 @@ No workflow has a `push: tags:` trigger. `git push origin v2.5.0` fires zero wor
 | File | Trigger | Purpose |
 |------|---------|---------|
 | `ci.yml` | push to `master`, pull requests | Lint, security scans, frontend + backend test shards, SonarCloud. **Has no release trigger and does not build images.** |
-| `release.yml` | `release: published` only | Verifies the tag, then publishes the stable image and the Iron Bank merge request. |
-| `mainline.yml` | push to `master`, `workflow_dispatch` | Publishes the bleeding-edge image (`<git-sha>` + `latest`) and a merge request against the same `vulcan` repo1 project that `release.yml` uses. Builds on the free emulated driver (~65 min), so routine master pushes never spend shared Build Cloud minutes; superseded pushes are cancelled. |
-| `docker-publish.yml` | `workflow_call` only | The shared build-and-push implementation that `release.yml` and `mainline.yml` both call. Not runnable on its own. |
+| `push-to-docker.yml` | `release: published` only | Verifies the tag, then publishes the stable image and the Iron Bank merge request. |
+| `push-to-docker-main.yml` | push to `master`, `workflow_dispatch` | Publishes the bleeding-edge image (`<git-sha>` + `latest`) and a merge request against the same `vulcan` repo1 project that `push-to-docker.yml` uses. Builds on the free emulated driver (~65 min), so routine master pushes never spend shared Build Cloud minutes; superseded pushes are cancelled. |
+| `.github/actions/build-and-push` | called by both | Composite action: validates the build driver, sets up QEMU or Build Cloud, and runs `docker buildx bake` for both architectures. |
+| `.github/actions/update-ironbank` | called by both | Composite action: resolves the per-architecture digests and opens the repo1 issue and merge request. |
 | `docs.yml` | push to `master` touching `docs/`, pull requests, `workflow_dispatch` | Builds and deploys the VitePress site to GitHub Pages. |
 | `dependabot.yml` | `pull_request_target` | Auto-approves and merges Dependabot pull requests. |
 
@@ -69,7 +70,7 @@ The image compiles Ruby, jemalloc and YJIT from source for `linux/amd64` and `li
 So a normal release takes about an hour and costs nothing. That is the deliberate trade: the shared minute pot is small, and a release that is slow but free and reliable beats one that is fast and competes with other teams for a scarce resource.
 
 ::: tip Emulation is slow, not broken
-This is worth stating plainly because the 2.4.x failures made it look otherwise. Emulated multi-arch builds of this image succeed consistently — five consecutive `mainline.yml` runs completed in 62–64 minutes and each pushed a working two-architecture image. The 2.4.0, 2.4.1 and 2.4.2 releases were cancelled because the emulated path ran under a budget sized for Build Cloud (20 minutes, later 45) rather than for itself. The budget is now derived from the driver, so that mismatch cannot be expressed.
+This is worth stating plainly because the 2.4.x failures made it look otherwise. Emulated multi-arch builds of this image succeed consistently — five consecutive `push-to-docker-main.yml` runs completed in 62–64 minutes and each pushed a working two-architecture image. The 2.4.0, 2.4.1 and 2.4.2 releases were cancelled because the emulated path ran under a budget sized for Build Cloud (20 minutes, later 45) rather than for itself. The budget is now derived from the driver, so that mismatch cannot be expressed.
 :::
 
 #### Asking for Build Cloud on a release
@@ -84,7 +85,7 @@ Set a repository variable before you publish. The publish job prints which drive
 The variable is read when the job starts, so it also applies to a re-run of a failed publish — set it, then re-run.
 
 ::: warning The first emulated release is a measurement
-No `release: published` run has ever completed an emulated build, because none was ever given enough time. The budget is **120 minutes**, set from mainline's 62–64 minute builds plus headroom for the SBOM and repo1 steps. Record the actual publish-job duration of the first emulated release and tighten the budget in `docker-publish.yml` to roughly 1.5× it. GitHub's hard job ceiling is 6 hours, so erring high costs nothing but a slower failure signal.
+No `release: published` run has ever completed an emulated build, because none was ever given enough time. The budget is **120 minutes**, set from mainline's 62–64 minute builds plus headroom for the SBOM and repo1 steps. Record the actual publish-job duration of the first emulated release and tighten that workflow's `timeout-minutes` to roughly 1.5× it. GitHub's hard job ceiling is 6 hours, so erring high costs nothing but a slower failure signal.
 :::
 
 ## Semver guidance
@@ -104,7 +105,7 @@ git checkout master
 git pull origin master
 ```
 
-Check that CI is green on `master` in the [Actions tab](https://github.com/mitre/vulcan/actions). A release cannot be published from a red commit — `release.yml` refuses.
+Check that CI is green on `master` in the [Actions tab](https://github.com/mitre/vulcan/actions). `push-to-docker.yml` does not re-check it, so a red commit will publish.
 
 ### 2. Create the version-bump branch
 
@@ -186,7 +187,7 @@ git commit -s -m "chore: bump version to v2.5.0"
 git push origin release/v2.5.0
 ```
 
-Open a PR to `master`, get it reviewed, and merge it. Branch protection does the work here: `ci-gate` is a required check and `strict` is enabled, so the PR must be rebased onto current `master` and green before it can merge. `release.yml` does not re-check CI — it trusts branch protection rather than re-proving it.
+Open a PR to `master`, get it reviewed, and merge it. Branch protection does the work here: `ci-gate` is a required check and `strict` is enabled, so the PR must be rebased onto current `master` and green before it can merge. `push-to-docker.yml` does not re-check CI — it trusts branch protection rather than re-proving it.
 
 ### 7. Publish the GitHub Release
 
@@ -199,17 +200,17 @@ Go to [Releases → Draft a new release](https://github.com/mitre/vulcan/release
 | **Title** | `v2.5.0` |
 | **Description** | The release-notes content, or a summary plus a link to `/release-notes/v2.5.0` |
 
-Click **Publish release**. Publishing creates the tag and fires `release.yml`.
+Click **Publish release**. Publishing creates the tag and fires `push-to-docker.yml`.
 
 ::: tip Ordering matters
-The bump commit must be on `master` before you publish. `release.yml` compares `VERSION` at the tagged commit to the tag name, so publishing a release whose target predates the bump fails the verify job rather than pushing a mislabelled image. If you prefer to create the tag yourself with `git tag`, do it after the bump commit lands and then select the existing tag here — but the push alone still publishes nothing.
+The bump commit must be on `master` before you publish. `push-to-docker.yml` compares `VERSION` at the tagged commit to the tag name, so publishing a release whose target predates the bump fails the verify job rather than pushing a mislabelled image. If you prefer to create the tag yourself with `git tag`, do it after the bump commit lands and then select the existing tag here — but the push alone still publishes nothing.
 :::
 
 ### 8. Watch the run
 
-`release.yml` runs two jobs:
+`push-to-docker.yml` runs two jobs:
 
-- **Verify the tag is releasable** (seconds) — semver tag, `VERSION` matches the tag, commit is an ancestor of `master`, `ci.yml` succeeded for that commit.
+- **Verify the tag** (seconds) — the tag is `vMAJOR.MINOR.PATCH`, and `VERSION` at the released commit equals it.
 - **publish** — multi-arch build and push, SBOM submission, per-architecture digest resolution, Iron Bank merge request. The job prints the driver it used and writes it to the run summary.
 
 Expect **about 65 minutes** on the default `emulated` driver, with a 120-minute budget. If you opted into `cloud`, expect 2–10 minutes against a 25-minute budget. A `cancelled` conclusion means the budget was exceeded — see [Troubleshooting](#troubleshooting).
@@ -218,7 +219,7 @@ Expect **about 65 minutes** on the default `emulated` driver, with a 120-minute 
 
 Do all four. The 2.4.2 release was marked published on GitHub while no image was ever pushed, and nobody noticed for three months because nobody checked the registry.
 
-**1. The workflow run is green.** Both jobs in [Actions → Release](https://github.com/mitre/vulcan/actions/workflows/release.yml). A `cancelled` conclusion means the timeout fired — the release is **not** complete.
+**1. The workflow run is green.** Both jobs in [Actions → Push Vulcan to Docker Hub on every release](https://github.com/mitre/vulcan/actions/workflows/push-to-docker.yml). A `cancelled` conclusion means the timeout fired — the release is **not** complete.
 
 **2. The image tag exists on DockerHub, with both architectures.** Check [hub.docker.com/r/mitre/vulcan/tags](https://hub.docker.com/r/mitre/vulcan/tags), or from a shell:
 
@@ -251,13 +252,13 @@ docker run --rm mitre/vulcan:2.5.0 bundle exec rails runner "puts Vulcan::VERSIO
 
 | Tag | Published by | Meaning |
 |-----|--------------|---------|
-| `mitre/vulcan:2.5.0` | `release.yml` | Immutable stable release. **No `v` prefix.** |
-| `mitre/vulcan:release-latest` | `release.yml` | Moving pointer to the most recent stable release. **Use this, or a pinned version, in production.** |
-| `mitre/vulcan:<git-sha>` | `mainline.yml` | A specific `master` commit. |
-| `mitre/vulcan:latest` | `mainline.yml` | Bleeding-edge `master`. **Not a release.** Only for trying unreleased code. |
+| `mitre/vulcan:2.5.0` | `push-to-docker.yml` | Immutable stable release. **No `v` prefix.** |
+| `mitre/vulcan:release-latest` | `push-to-docker.yml` | Moving pointer to the most recent stable release. **Use this, or a pinned version, in production.** |
+| `mitre/vulcan:<git-sha>` | `push-to-docker-main.yml` | A specific `master` commit. |
+| `mitre/vulcan:latest` | `push-to-docker-main.yml` | Bleeding-edge `master`. **Not a release.** Only for trying unreleased code. |
 
 ::: danger The image tag is not the git tag
-The git tag is `v2.5.0`; the image tag is `2.5.0`. `release.yml` strips the prefix (`version=${raw#v}`), so **`mitre/vulcan:v2.5.0` does not exist and never has.** Releases up to v2.2.1 used v-prefixed image tags; everything from 2.3.3 onward does not. `docker pull` against a v-prefixed tag will tell you the image is missing when it is actually there.
+The git tag is `v2.5.0`; the image tag is `2.5.0`. `push-to-docker.yml` strips the prefix (`version=${raw#v}`), so **`mitre/vulcan:v2.5.0` does not exist and never has.** Releases up to v2.2.1 used v-prefixed image tags; everything from 2.3.3 onward does not. `docker pull` against a v-prefixed tag will tell you the image is missing when it is actually there.
 :::
 
 - **Registry**: [hub.docker.com/r/mitre/vulcan](https://hub.docker.com/r/mitre/vulcan)
@@ -276,7 +277,7 @@ This works because a hardening manifest's `tags` is a list, not a single value �
 | push to `master` | `["<git-sha>", "latest"]` | adds `<git-sha>`, moves `latest` |
 | `release: published` | `["<x.y.z>", "release-latest"]` | adds `<x.y.z>`, moves `release-latest` |
 
-Earlier builds' tags are not removed by a later one — Iron Bank's [re-scanning note](https://docs-ironbank.dso.mil/blog/2025/image-rescanning/) describes old tags persisting in the published registry after the manifest has moved on — so all four kinds accumulate under `registry1.dso.mil/ironbank/mitre/saf/vulcan`. `docker-publish.yml` replaces the whole list rather than only `tags[0]`, which is what stops a mainline build from inheriting the previous release's `release-latest` and silently moving the stable pointer onto an unreleased commit.
+Earlier builds' tags are not removed by a later one — Iron Bank's [re-scanning note](https://docs-ironbank.dso.mil/blog/2025/image-rescanning/) describes old tags persisting in the published registry after the manifest has moved on — so all four kinds accumulate under `registry1.dso.mil/ironbank/mitre/saf/vulcan`. The `update-ironbank` action replaces the whole list rather than only `tags[0]`, which is what stops a mainline build from inheriting the previous release's `release-latest` and silently moving the stable pointer onto an unreleased commit.
 
 **This is an experiment**, testing whether the `-mainline` repo1 projects are needed at all. Three things to watch:
 
@@ -284,14 +285,14 @@ Earlier builds' tags are not removed by a later one — Iron Bank's [re-scanning
 - **The product page version.** The first tag in the list is the authoritative one and is what ironbank.dso.mil displays. It will now alternate between a semver and a 40-character SHA, depending on which pipeline ran last.
 - **Colliding merge requests.** A mainline and a release merge request open at the same time both touch `hardening_manifest.yaml` and both Dockerfiles, so whichever merges second needs a rebase. The commit author name — `Automated Vulcan Mainline` against `Automated Vulcan Release` — is what tells them apart in the repo1 UI.
 
-To go back to the two-project split, point `mainline.yml` at project `19019` and `vulcan-mainline.git` again. Nothing else changes.
+To go back to the two-project split, point `push-to-docker-main.yml` at project `19019` and `vulcan-mainline.git` again. Nothing else changes.
 
 ::: tip Open question: how often should `master` be built?
-`mainline.yml` builds a full two-architecture image on **every** push to `master`, which is about an hour of runner time each (free, but not nothing — it occupies an organization concurrency slot, and superseded pushes are cancelled rather than queued). For a bleeding-edge tag that is arguably more than it needs.
+`push-to-docker-main.yml` builds a full two-architecture image on **every** push to `master`, which is about an hour of runner time each (free, but not nothing — it occupies an organization concurrency slot, and superseded pushes are cancelled rather than queued). For a bleeding-edge tag that is arguably more than it needs.
 
 **The current per-push cadence stands.** The options below are recorded as input to that discussion, not as pending work.
 
-One option is to move `mainline.yml` from `push:` to a **daily `schedule:`** plus its existing manual dispatch. That would cut the cost by roughly 90% and keep both the multi-architecture `latest` image and the repo1 mainline feed exactly as they are. The tradeoff is that `mitre/vulcan:<git-sha>` images would exist only for the commits that happen to be `HEAD` when the schedule fires, rather than for every commit — so anything that pins a specific `<git-sha>` image would no longer be able to.
+One option is to move `push-to-docker-main.yml` from `push:` to a **daily `schedule:`** plus its existing manual dispatch. That would cut the cost by roughly 90% and keep both the multi-architecture `latest` image and the repo1 mainline feed exactly as they are. The tradeoff is that `mitre/vulcan:<git-sha>` images would exist only for the commits that happen to be `HEAD` when the schedule fires, rather than for every commit — so anything that pins a specific `<git-sha>` image would no longer be able to.
 
 Two alternatives were considered and are **not** recommended: building `master` as amd64-only would drop `latest` to a single architecture (breaking it for Apple Silicon developers) and would break the repo1 mainline hardening manifest, which requires both per-architecture digests. Native per-architecture runners (`ubuntu-24.04-arm` plus a manifest merge) would remove the emulation cost entirely and are free for public repositories, but are unvalidated here and no longer urgent now that the emulated path is correctly budgeted.
 
@@ -308,7 +309,6 @@ The error annotation names the problem:
 |---------|-----|
 | `… is not a vMAJOR.MINOR.PATCH release tag` | Delete the release and the tag; re-publish with a `vX.Y.Z` tag. |
 | `VERSION at v2.5.0 reads '…'` | The tag points at the wrong commit. Land the bump commit on `master` first, delete the tag, and re-publish against it. |
-| `… is not on master` | The release target was a branch or fork commit. Re-publish targeting `master`. |
 
 
 ### The publish failed or was cancelled — re-run it

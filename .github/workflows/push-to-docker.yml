@@ -1,0 +1,116 @@
+name: Push Vulcan to Docker Hub on every release
+
+# Publishes mitre/vulcan:<x.y.z> and :release-latest, and opens the matching
+# Iron Bank merge request. Mainline's counterpart is push-to-docker-main.yml;
+# the shared steps live in .github/actions/build-and-push and
+# .github/actions/update-ironbank.
+#
+# See docs/site/development/release-process.md.
+#
+# No workflow_dispatch on purpose: re-run the failed run instead, which
+# replays the release payload rather than taking the tag from a second source.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+# Serialise per tag so two publishes cannot race for `release-latest`, and
+# never cancel one in flight - a half-pushed manifest list is worse than none.
+concurrency:
+  group: push-to-docker-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  # github.sha is the tagged commit on a release event, so the default
+  # checkout is the tree being released.
+  verify:
+    name: Verify the tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+    steps:
+      # Image tags carry no `v` prefix: mitre/vulcan:v2.5.0 has never existed.
+      - name: The tag must be vMAJOR.MINOR.PATCH
+        id: resolve
+        shell: bash
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'$TAG' is not a vMAJOR.MINOR.PATCH tag."; exit 1; }
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Or the image ships under a tag that disagrees with the
+      # Vulcan::VERSION inside it.
+      - name: VERSION must equal the tag
+        shell: bash
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          file="$(tr -d '[:space:]' < VERSION)"
+          [[ "$file" == "$TAG" ]] || { echo "::error::VERSION reads '$file' but the tag is '$TAG'. Tag the bump commit."; exit 1; }
+
+  docker:
+    needs: verify
+    runs-on: ubuntu-24.04
+    # Derived from the driver rather than fixed, so a slow driver can never run
+    # under a fast driver's budget. Both are ~2x the slowest build observed on
+    # that driver (cloud 10m26s, emulated 64m10s).
+    timeout-minutes: ${{ vars.RELEASE_BUILDER == 'cloud' && 25 || 120 }}
+    permissions:
+      contents: write   # anchore/sbom-action dependency-snapshot submission
+    steps:
+      - name: Check out the released commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          username: ${{ vars.DOCKER_USER }}
+          password: ${{ secrets.DOCKER_PAT }}
+
+      - name: Build and push amd64 and arm64 images to Docker Hub
+        uses: ./.github/actions/build-and-push
+        with:
+          version: ${{ needs.verify.outputs.version }}
+          moving-tag: release-latest
+          # Set the RELEASE_BUILDER repository variable to `cloud` for a fast
+          # release, and unset it afterwards. A repository variable is used
+          # rather than an input because inputs are empty on this trigger.
+          builder: ${{ vars.RELEASE_BUILDER || 'emulated' }}
+          build-cloud-endpoint: ${{ vars.DOCKER_BUILD_CLOUD_ENDPOINT || 'mitre/mitre-builder' }}
+
+      # Releases submit a dependency snapshot; mainline does not, because one
+      # per master push would churn the dependency graph.
+      - name: SBOM scan and dependency submission
+        uses: anchore/sbom-action@3ad7283483fc7af8ff2b4ea19663c2d5ca935e26 # v0.24.2
+        with:
+          image: mitre/vulcan:${{ needs.verify.outputs.version }}
+          artifact-name: image.spdx.json
+          dependency-snapshot: true
+
+      # Continues on error while the one-project consolidation is being
+      # validated; see release-process.md. The image is already on DockerHub by
+      # the time this runs, so a failure here costs only the merge request.
+      - name: Update Iron Bank from the published image
+        uses: ./.github/actions/update-ironbank
+        continue-on-error: true
+        with:
+          version: ${{ needs.verify.outputs.version }}
+          moving-tag: release-latest
+          project-id: 17073
+          project-name: vulcan
+          commit-author-name: Automated Vulcan Release
+          username: ${{ secrets.SAF_IRONBANK_REPO1_USERNAME }}
+          token: ${{ secrets.SAF_IRONBANK_REPO1_PAT }}
