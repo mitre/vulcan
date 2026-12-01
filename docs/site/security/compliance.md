@@ -93,6 +93,8 @@ VULCAN_SESSION_TIMEOUT=10m     # Required: 10 min for admin, 15 min for users
                                # Formats: 30s, 15m, 1h, or plain (900 = seconds)
 ```
 
+**Logoff message (AC-12(02)):** after a local or OIDC sign-out, the sign-in page shows "Signed out successfully."
+
 #### System Use Notification (AC-08)
 
 **What's Required:** Display approved system use notification before granting access. Retain the notification until users acknowledge the usage conditions and take explicit action to log on.
@@ -657,7 +659,7 @@ Based on source code analysis, the following clarifications apply:
 |--------------|---------------------|----------------------|-----------------|
 | **Session Timeout** | 10 minutes required | Defaults to 1 hour | ⚠️ **Must set** `VULCAN_SESSION_TIMEOUT=10m` (or `600`) |
 | **Admin Timeout** | Separate timeout | Uses same timeout | ℹ️ No separate admin timeout available |
-| **CSRF Protection** | Enabled | Rails default (enabled) | ✅ No action needed |
+| **CSRF Protection** | Enabled | `protect_from_forgery with: :exception` in `ApplicationController`; same-origin frontends without the Rails layout get the token from `GET /api/auth/csrf` | ✅ No action needed |
 | **Strong Parameters** | Required | Rails default (enabled) | ✅ No action needed |
 | **Log Rotation** | External required | Logs to stdout | ⚠️ **Must configure** log management system |
 
@@ -668,7 +670,7 @@ The following improvements are tracked as GitHub issues:
 | Priority | Issue | Description | Target |
 |----------|-------|-------------|--------|
 | **High** | [#685](https://github.com/mitre/vulcan/issues/685) | Change default session timeout to 10 minutes | Open |
-| **Medium** | [#686](https://github.com/mitre/vulcan/issues/686) | Document CSRF protection explicitly | Open |
+| **Medium** | [#686](https://github.com/mitre/vulcan/issues/686) | Add CSRF token validation to API endpoints | Delivered |
 
 Issue #635 (logout confirmation message) shipped: `SessionsController` sets an
 explicit sign-out notice, rendered by the Toaster component.

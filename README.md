@@ -99,10 +99,8 @@ Exact versions are pinned in `.ruby-version`, `Gemfile.lock` and `package.json` 
 
 ### Prerequisites
 
-- Ruby 3.4.10 (use rbenv or rvm)
+- [mise](https://mise.jdx.dev), which installs the pinned Ruby, Node.js and Yarn
 - PostgreSQL 18
-- Node.js 24 LTS
-- Yarn package manager
 
 ### Local Installation
 
@@ -110,6 +108,9 @@ Exact versions are pinned in `.ruby-version`, `Gemfile.lock` and `package.json` 
 # Clone the repository
 git clone https://github.com/mitre/vulcan.git
 cd vulcan
+
+# Install Ruby, Node.js and Yarn at the versions in mise.lock
+mise trust && mise install
 
 # Install Ruby dependencies
 bundle install

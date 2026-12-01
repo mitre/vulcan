@@ -126,7 +126,8 @@ carry a leading `v`:
 git fetch --tags origin
 git checkout "v${VULCAN_VERSION}"     # e.g. VULCAN_VERSION=2.4.2
 bundle install
-yarn install && yarn build
+mise install node yarn                # Node.js and Yarn at the versions in mise.lock
+yarn install --immutable && yarn build
 bundle exec rake upgrade:preflight    # Review what will change
 bundle exec rake upgrade:fix          # Apply infrastructure fixes
 bundle exec rake db:prepare           # Run migrations

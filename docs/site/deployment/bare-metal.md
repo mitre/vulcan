@@ -39,6 +39,8 @@ sudo yum install -y git curl wget postgresql-devel \
   libtool bison nginx
 ```
 
+Node.js and Yarn are installed with [mise](https://mise.jdx.dev) from the application checkout, at the versions the project pins (step 3 of the application setup).
+
 ## Ruby Installation
 
 ### Using rbenv (Recommended)
@@ -53,16 +55,18 @@ source ~/.bashrc
 # Install ruby-build
 git clone https://github.com/rbenv/ruby-build.git ~/.rbenv/plugins/ruby-build
 
-# Install Ruby 3.4.10
-rbenv install 3.4.10
-rbenv global 3.4.10
+# Install Ruby 3.4.13
+rbenv install 3.4.13
+rbenv global 3.4.13
 ruby -v  # Verify installation
 ```
 
 ::: tip
-`3.4.10` is the version in `.ruby-version`, which is the source of truth. Check that file in the
-revision you are deploying and install the version it names — `bundle install` fails on a mismatch.
+`.ruby-version` is the source of truth. Check that file in the revision you are
+deploying and install the version it names — `bundle install` fails on a mismatch.
 :::
+
+rbenv compiles Ruby against the system OpenSSL. If you install Ruby with mise instead, set `MISE_RUBY_COMPILE=true` first so it does the same; mise's default prebuilt Ruby carries its own OpenSSL, which does not use the host's FIPS-validated module on a FIPS-enabled host.
 
 ### Using RVM (Alternative)
 
@@ -71,9 +75,9 @@ revision you are deploying and install the version it names — `bundle install`
 curl -sSL https://get.rvm.io | bash -s stable
 source ~/.rvm/scripts/rvm
 
-# Install Ruby 3.4.10
-rvm install 3.4.10
-rvm use 3.4.10 --default
+# Install Ruby 3.4.13
+rvm install 3.4.13
+rvm use 3.4.13 --default
 ruby -v  # Verify installation
 ```
 
@@ -158,10 +162,10 @@ bundle config set --local deployment 'true'
 bundle config set --local without 'development test'
 bundle install
 
-# Install JavaScript dependencies.
-# Corepack activates the Yarn version pinned in package.json's "packageManager".
-sudo corepack enable
-yarn install --frozen-lockfile
+# Install Node.js and Yarn at the versions in mise.lock, then the
+# JavaScript dependencies (asset compilation needs devDependencies)
+mise trust && mise install node yarn
+yarn install --immutable
 ```
 
 ::: warning
@@ -551,8 +555,9 @@ find /var/www/vulcan -type f -exec chmod 644 {} \;
 cd /var/www/vulcan
 git pull origin master
 bundle install
-yarn install --frozen-lockfile
-bundle exec rails db:prepare
+mise install node yarn
+yarn install --immutable
+bundle exec rails db:migrate
 bundle exec rails assets:precompile
 sudo systemctl restart vulcan
 
