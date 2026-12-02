@@ -1,19 +1,5 @@
 name: Push Vulcan to Docker Hub on every push to master and tag as latest
 
-# Bleeding-edge counterpart to push-to-docker.yml: pushes
-# mitre/vulcan:<git-sha> and :latest, and opens the matching Iron Bank merge
-# request. The shared steps live in .github/actions/build-and-push and
-# .github/actions/update-ironbank.
-#
-# This files against the SAME repo1 project as push-to-docker.yml (vulcan,
-# 17073) rather than the separate vulcan-mainline project (19019). A hardening
-# manifest's `tags` is a list, so one project can publish all four tag kinds --
-# <git-sha> and latest from here, <x.y.z> and release-latest from
-# push-to-docker.yml -- as long as each build declares only its own tags.
-# Whether repo1 will absorb a merge request per master commit in the release
-# project is the open question this is testing; see
-# docs/site/development/release-process.md.
-
 on:
   push:
     branches: [master]
@@ -27,14 +13,11 @@ on:
       - '.github/workflows/dependabot.yml'
   workflow_dispatch:
     inputs:
-      builder:
-        description: 'Build driver. emulated is free (~65 min); cloud is ~3 min but spends the org shared Build Cloud minutes.'
+      use_build_cloud:
+        description: 'Use Docker Build Cloud (fast, uses minutes)'
         required: false
-        default: emulated
-        type: choice
-        options:
-          - emulated
-          - cloud
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -45,37 +28,30 @@ concurrency:
 
 jobs:
   docker:
+    name: Build and Push to Docker Hub
     runs-on: ubuntu-24.04
-    # Derived from the driver rather than fixed, so a slow driver can never run
-    # under a fast driver's budget. `inputs` is empty on the push trigger, so
-    # the automatic path always takes the emulated budget.
-    timeout-minutes: ${{ inputs.builder == 'cloud' && 25 || 120 }}
+    timeout-minutes: 120
     steps:
-      - name: Check out source
+      - name: Checkout the Vulcan repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Log in to Docker Hub
+      - name: Login to Docker Hub
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
           username: ${{ vars.DOCKER_USER }}
           password: ${{ secrets.DOCKER_PAT }}
 
-      - name: Build and push amd64 and arm64 images to Docker Hub
+      - name: Build and push multi-platform image
         uses: ./.github/actions/build-and-push
         with:
           version: ${{ github.sha }}
           moving-tag: latest
-          # Never `cloud` on the automatic trigger: this runs on every push to
-          # master and the Build Cloud minutes are an org-wide shared pot.
-          # Dispatch with builder=cloud when a mainline image is needed fast.
-          builder: ${{ inputs.builder || 'emulated' }}
+          use_build_cloud: ${{ github.event.inputs.use_build_cloud }}
           build-cloud-endpoint: ${{ vars.DOCKER_BUILD_CLOUD_ENDPOINT || 'mitre/mitre-builder' }}
 
-      # Continues on error while the one-project consolidation is being
-      # validated; see release-process.md. The image is already on DockerHub by
-      # the time this runs, so a failure here costs only the merge request.
+      # continue-on-error while the one-project consolidation is validated.
       - name: Update Iron Bank from the published image
         uses: ./.github/actions/update-ironbank
         continue-on-error: true

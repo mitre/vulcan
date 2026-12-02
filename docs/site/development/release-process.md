@@ -36,7 +36,7 @@ No workflow has a `push: tags:` trigger. `git push origin v2.5.0` fires zero wor
 | `ci.yml` | push to `master`, pull requests | Lint, security scans, frontend + backend test shards, SonarCloud. **Has no release trigger and does not build images.** |
 | `push-to-docker.yml` | `release: published` only | Verifies the tag, then publishes the stable image and the Iron Bank merge request. |
 | `push-to-docker-main.yml` | push to `master`, `workflow_dispatch` | Publishes the bleeding-edge image (`<git-sha>` + `latest`) and a merge request against the same `vulcan` repo1 project that `push-to-docker.yml` uses. Builds on the free emulated driver (~65 min), so routine master pushes never spend shared Build Cloud minutes; superseded pushes are cancelled. |
-| `.github/actions/build-and-push` | called by both | Composite action: validates the build driver, sets up QEMU or Build Cloud, and runs `docker buildx bake` for both architectures. |
+| `.github/actions/build-and-push` | called by both | Composite action: sets up QEMU or Build Cloud, and runs `docker buildx bake` for both architectures. |
 | `.github/actions/update-ironbank` | called by both | Composite action: resolves the per-architecture digests and opens the repo1 issue and merge request. |
 | `docs.yml` | push to `master` touching `docs/`, pull requests, `workflow_dispatch` | Builds and deploys the VitePress site to GitHub Pages. |
 | `dependabot.yml` | `pull_request_target` | Auto-approves and merges Dependabot pull requests. |
@@ -56,29 +56,31 @@ No workflow has a `push: tags:` trigger. `git push origin v2.5.0` fires zero wor
 | `secrets.SAF_IRONBANK_REPO1_PAT` | repo1 merge request |
 | `secrets.SAF_IRONBANK_REPO1_USERNAME` | repo1 merge request |
 | `vars.DOCKER_BUILD_CLOUD_ENDPOINT` | Optional. Overrides the Docker Build Cloud builder endpoint; defaults to `mitre/mitre-builder`. |
-| `vars.RELEASE_BUILDER` | Optional, **repository** variable. Set to `cloud` to make the next release build on Docker Build Cloud. Leave unset for the free default. |
+| `vars.RELEASE_USE_BUILD_CLOUD` | Optional, **repository** variable. Set to `true` to make the next release build on Docker Build Cloud. Leave unset for the free default. |
 
 ### The two build drivers
 
 The image compiles Ruby, jemalloc and YJIT from source for `linux/amd64` and `linux/arm64`. There are two ways to build it.
 
-| Driver | How long | Cost | When |
-|--------|----------|------|------|
-| `emulated` | **~65 min** (last five mainline builds: 62m13s, 62m35s, 63m15s, 63m43s, 64m10s) | **Free.** GitHub-hosted standard runners cost nothing for public repositories. | **The default, everywhere** — releases and every push to `master`. |
-| `cloud` | **2-10 min** (2m35s measured; slowest on record 10m26s) | **Spends Docker Build Cloud minutes from a single small monthly pot shared by the entire MITRE organization.** Vulcan is one team of several drawing on it. | **Opt-in**, when a release needs to be fast. |
+`use_build_cloud` picks between them.
+
+| `use_build_cloud` | How long | Cost | When |
+|-------------------|----------|------|------|
+| unset / `false` | **~65 min** (last five mainline builds: 62m13s, 62m35s, 63m15s, 63m43s, 64m10s) | **Free.** GitHub-hosted standard runners cost nothing for public repositories. | **The default, everywhere** — releases and every push to `master`. |
+| `true` | **2-10 min** (2m35s measured; slowest on record 10m26s) | **Spends Docker Build Cloud minutes from a single small monthly pot shared by the entire MITRE organization.** Vulcan is one team of several drawing on it. | **Opt-in**, when a release needs to be fast. |
 
 So a normal release takes about an hour and costs nothing. That is the deliberate trade: the shared minute pot is small, and a release that is slow but free and reliable beats one that is fast and competes with other teams for a scarce resource.
 
 ::: tip Emulation is slow, not broken
-This is worth stating plainly because the 2.4.x failures made it look otherwise. Emulated multi-arch builds of this image succeed consistently — five consecutive `push-to-docker-main.yml` runs completed in 62–64 minutes and each pushed a working two-architecture image. The 2.4.0, 2.4.1 and 2.4.2 releases were cancelled because the emulated path ran under a budget sized for Build Cloud (20 minutes, later 45) rather than for itself. The budget is now derived from the driver, so that mismatch cannot be expressed.
+This is worth stating plainly because the 2.4.x failures made it look otherwise. Emulated multi-arch builds of this image succeed consistently — five consecutive `push-to-docker-main.yml` runs completed in 62–64 minutes and each pushed a working two-architecture image. The 2.4.0, 2.4.1 and 2.4.2 releases were cancelled because the emulated path ran under a budget sized for Build Cloud (20 minutes, later 45) rather than for itself. Both paths now share one 120-minute budget sized for the slower of the two, so that mismatch cannot be expressed.
 :::
 
 #### Asking for Build Cloud on a release
 
-Set a repository variable before you publish. The publish job prints which driver it used and writes it to the run summary, so the path taken is always visible.
+Set a repository variable before you publish. Which path ran is visible from the step names in the job log — "Set up QEMU" or "Set up Docker Buildx (Docker Build Cloud)".
 
 1. Settings → Secrets and variables → Actions → Variables
-2. Set the repository variable **`RELEASE_BUILDER`** to `cloud`
+2. Set the repository variable **`RELEASE_USE_BUILD_CLOUD`** to `true`
 3. Publish the release as usual
 4. **Unset it afterwards**, or every subsequent release will quietly spend shared minutes
 
@@ -211,9 +213,9 @@ The bump commit must be on `master` before you publish. `push-to-docker.yml` com
 `push-to-docker.yml` runs two jobs:
 
 - **Verify the tag** (seconds) — the tag is `vMAJOR.MINOR.PATCH`, and `VERSION` at the released commit equals it.
-- **publish** — multi-arch build and push, SBOM submission, per-architecture digest resolution, Iron Bank merge request. The job prints the driver it used and writes it to the run summary.
+- **Build and Push to Docker Hub** — multi-arch build and push, SBOM submission, per-architecture digest resolution, Iron Bank merge request.
 
-Expect **about 65 minutes** on the default `emulated` driver, with a 120-minute budget. If you opted into `cloud`, expect 2–10 minutes against a 25-minute budget. A `cancelled` conclusion means the budget was exceeded — see [Troubleshooting](#troubleshooting).
+Expect **about 65 minutes** on the free default path, or 2–10 minutes with Build Cloud. Both run under a 120-minute budget; a `cancelled` conclusion means it was exceeded — see [Troubleshooting](#troubleshooting).
 
 ## Verifying the release worked
 
@@ -317,19 +319,19 @@ The GitHub Release and its tag already exist, so do **not** cut a new version an
 
 Open the failed run and use **Re-run failed jobs** (or **Re-run all jobs**). GitHub replays the original `release` event, so the tag resolves exactly as it did the first time and the verify job runs again — there is no second way to name the tag, and therefore no way for a re-run to publish something the first attempt would have refused.
 
-There is deliberately no `workflow_dispatch` on this workflow. A dispatch form would mean a second source for the tag and a second source for the driver, either of which could disagree with the release actually being published.
+There is deliberately no `workflow_dispatch` on this workflow. A dispatch form would mean a second source for the tag, which could disagree with the release actually being published.
 
 If the run is old enough that GitHub no longer offers a re-run, publish a new patch release rather than trying to recreate the event.
 
 ### The release is taking an hour
 
-That is normal on the free default driver — emulated builds of this image run 62–64 minutes. See [The two build drivers](#the-two-build-drivers). If you need it faster, cancel the run, set `vars.RELEASE_BUILDER` to `cloud`, and re-run the cancelled run.
+That is normal on the free default driver — emulated builds of this image run 62–64 minutes. See [The two build drivers](#the-two-build-drivers). If you need it faster, cancel the run, set `vars.RELEASE_USE_BUILD_CLOUD` to `true`, and re-run the cancelled run.
 
 ### Build Cloud is unavailable or out of minutes
 
-Only relevant if you opted in. If the "Set up Docker Buildx (Docker Build Cloud)" step fails, it is the endpoint, the organization's subscription, or an exhausted monthly pot. The step fails within a minute rather than degrading to something slower — deliberately, because this job is then budgeted at 25 minutes and an emulated build needs about 65. A slow driver running under a fast driver's budget is exactly how 2.4.0, 2.4.1 and 2.4.2 were lost.
+Only relevant if you opted in. If the "Set up Docker Buildx (Docker Build Cloud)" step fails, it is the endpoint, the organization's subscription, or an exhausted monthly pot. The step fails rather than degrading to something slower, so the run stops instead of silently taking the slow path under whatever time is left.
 
-**Fix:** unset `vars.RELEASE_BUILDER` and re-run. The free path applies, with its own 120-minute budget. Do not raise a timeout by hand — the budget follows the driver.
+**Fix:** unset `vars.RELEASE_USE_BUILD_CLOUD` and re-run. The free path applies, within the same 120-minute budget.
 
 ### The image tag is missing from DockerHub but the run is green
 
