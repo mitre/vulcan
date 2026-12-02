@@ -1,0 +1,47 @@
+name: Build and push the multi-architecture image
+description: Builds the amd64 + arm64 image with bake and pushes it to Docker Hub.
+
+inputs:
+  version:
+    description: 'Immutable tag: semver for releases, git SHA for mainline.'
+    required: true
+  moving-tag:
+    description: 'Moving pointer tag published alongside it: latest or release-latest.'
+    required: true
+  use_build_cloud:
+    description: 'Use Docker Build Cloud (fast, uses minutes)'
+    required: false
+    default: 'false'
+  build-cloud-endpoint:
+    description: 'Docker Build Cloud builder endpoint.'
+    required: false
+    default: mitre/mitre-builder
+
+runs:
+  using: composite
+  steps:
+    - name: Set up QEMU (for emulated builds)
+      if: inputs.use_build_cloud != 'true'
+      uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+    - name: Set up Docker Buildx (Local)
+      if: inputs.use_build_cloud != 'true'
+      uses: docker/setup-buildx-action@594f3bf4285d9ea8dc53c9a0c9c4092420091003 # v4.4.0
+
+    # Build Cloud minutes come from one pot shared across the whole MITRE
+    # organisation, so the free emulated path is the default.
+    - name: Set up Docker Buildx (Docker Build Cloud)
+      if: inputs.use_build_cloud == 'true'
+      uses: docker/setup-buildx-action@594f3bf4285d9ea8dc53c9a0c9c4092420091003 # v4.4.0
+      with:
+        driver: cloud
+        endpoint: ${{ inputs.build-cloud-endpoint }}
+
+    - name: Build and push multi-platform image
+      uses: docker/bake-action@d3418bd7d0e9324001bca92fa8ba175ea7e6dc9b # v7.3.0
+      env:
+        TAG_SUFFIXES: ${{ inputs.version }},${{ inputs.moving-tag }}
+      with:
+        files: docker-bake.hcl
+        targets: registry
+        push: true

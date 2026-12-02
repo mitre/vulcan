@@ -1,0 +1,95 @@
+name: Update Iron Bank
+description: Opens an Iron Bank issue and merge request for a published image.
+
+inputs:
+  version:
+    description: 'Release version (x.y.z, no v prefix) or the commit SHA.'
+    required: true
+  moving-tag:
+    description: 'Moving pointer tag this build published: latest or release-latest.'
+    required: true
+  project-id:
+    description: 'repo1 project id.'
+    required: true
+  project-name:
+    description: 'repo1 project name under dsop/mitre/security-automation-framework.'
+    required: true
+  commit-author-name:
+    description: 'Author of the commit pushed to repo1.'
+    required: true
+  username:
+    description: 'repo1 username.'
+    required: true
+  token:
+    description: 'repo1 token.'
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # Reaches a shell string that the Iron Bank action runs through eval.
+    - name: Validate the version
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        [[ "$VERSION" =~ ^[0-9a-f]{40}$ || "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] \
+          || { echo "::error::version '$VERSION' is not a commit SHA or x.y.z."; exit 1; }
+
+    # The manifest needs the per-architecture digests, not the manifest list digest.
+    - name: Get the amd64 and arm64 digests for the published image
+      id: digests
+      shell: bash
+      env:
+        TAG: mitre/vulcan:${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        for attempt in 1 2 3 4 5; do
+          manifest="$(docker buildx imagetools inspect "$TAG" --raw 2>/dev/null)" && break
+          if (( attempt == 5 )); then
+            echo "::error::Manifest lookup for $TAG failed after 5 attempts."
+            exit 1
+          fi
+          echo "Retry $attempt/5: manifest not available yet. Retrying in 5 seconds..."
+          sleep 5
+        done
+        for arch in amd64 arm64; do
+          digest="$(jq -er --arg arch "$arch" '
+            .manifests[] | select(.platform.os == "linux" and .platform.architecture == $arch) | .digest
+          ' <<< "$manifest")"
+          echo "$arch=$digest" >> "$GITHUB_OUTPUT"
+        done
+
+    - name: Open an Iron Bank issue and merge request
+      uses: mitre/ironbank_release_action@1c14c27db1c37e894f8042ac2edcde08d445882d # v1
+      env:
+        VULCAN_VERSION: ${{ inputs.version }}
+        VULCAN_MOVING_TAG: ${{ inputs.moving-tag }}
+        DOCKER_SHA: ${{ steps.digests.outputs.amd64 }}
+        DOCKER_SHA_ARM64: ${{ steps.digests.outputs.arm64 }}
+      with:
+        name: Vulcan
+        version: ${{ inputs.version }}
+        ironbank_pat: ${{ inputs.token }}
+        ironbank_username: ${{ inputs.username }}
+        ironbank_project_id: ${{ inputs.project-id }}
+        ironbank_project_clone_url: repo1.dso.mil/dsop/mitre/security-automation-framework/${{ inputs.project-name }}.git
+        git_commit_author_name: ${{ inputs.commit-author-name }}
+        git_commit_author_email: saf@mitre.org
+        # sed exits 0 when it matches nothing, so each one is paired with a
+        # grep -qxF assertion that the value was actually written.
+        update_commands: |
+          yq e -i '
+            .tags = [strenv(VULCAN_VERSION), strenv(VULCAN_MOVING_TAG)] |
+            .tags[] style=\"double\" |
+            .labels.\"org.opencontainers.image.version\" = strenv(VULCAN_VERSION) |
+            .resources[0].tag = \"mitre/vulcan:\" + strenv(VULCAN_VERSION) |
+            .resources[0].url = \"docker://docker.io/mitre/vulcan@\" + strenv(DOCKER_SHA) |
+            .resources[1].tag = \"mitre/vulcan:\" + strenv(VULCAN_VERSION) + \".arm64\" |
+            .resources[1].url = \"docker://docker.io/mitre/vulcan@\" + strenv(DOCKER_SHA_ARM64)
+          ' hardening_manifest.yaml
+          sed -i \"s|^ARG VULCAN_VERSION=.*|ARG VULCAN_VERSION=$VULCAN_VERSION|\" Dockerfile
+          grep -qxF \"ARG VULCAN_VERSION=$VULCAN_VERSION\" Dockerfile || { echo \"Dockerfile has no ARG VULCAN_VERSION=$VULCAN_VERSION after sed\"; exit 1; }
+          sed -i \"s|^ARG VULCAN_VERSION=.*|ARG VULCAN_VERSION=$VULCAN_VERSION.arm64|\" Dockerfile.arm64
+          grep -qxF \"ARG VULCAN_VERSION=$VULCAN_VERSION.arm64\" Dockerfile.arm64 || { echo \"Dockerfile.arm64 has no ARG VULCAN_VERSION=$VULCAN_VERSION.arm64 after sed\"; exit 1; }

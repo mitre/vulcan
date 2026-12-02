@@ -85,10 +85,6 @@ target "production" {
     "org.opencontainers.image.base.name"   = "registry.access.redhat.com/ubi9/ubi-minimal:9.8"
   }
 
-  // Build cache configuration (only for CI/registry push)
-  // Uncomment for CI builds with registry access
-  // cache-from = ["type=registry,ref=${REGISTRY}/${IMAGE_NAME}:cache"]
-  // cache-to = ["type=registry,ref=${REGISTRY}/${IMAGE_NAME}:cache,mode=max"]
 }
 
 // ============================================================================
@@ -111,6 +107,11 @@ target "production-multiarch" {
 //   release:  TAG_SUFFIXES="<x.y.z>,release-latest"
 //   mainline: TAG_SUFFIXES="<git sha>,latest"
 // The first suffix is the immutable version and is surfaced as the image label.
+//
+// No cache-from / cache-to, unlike the `ci` target below: a mode=max export of
+// this two-architecture image runs to several GB, and the repo already sits at
+// 9.57 GB of GitHub's 10 GB cache ceiling, so it would evict ci.yml's gem and
+// yarn caches on every push. Revisit if that footprint shrinks.
 
 target "registry" {
   inherits = ["production-multiarch"]

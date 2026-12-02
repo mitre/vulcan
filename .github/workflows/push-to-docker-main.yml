@@ -1,0 +1,65 @@
+name: Push Vulcan to Docker Hub on every push to master and tag as latest
+
+on:
+  push:
+    branches: [master]
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+      - 'LICENSE'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/docs.yml'
+      - '.github/workflows/push-to-docker.yml'
+      - '.github/workflows/dependabot.yml'
+  workflow_dispatch:
+    inputs:
+      use_build_cloud:
+        description: 'Use Docker Build Cloud (fast, uses minutes)'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-to-docker-main-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docker:
+    name: Build and Push to Docker Hub
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout the Vulcan repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          username: ${{ vars.DOCKER_USER }}
+          password: ${{ secrets.DOCKER_PAT }}
+
+      - name: Build and push multi-platform image
+        uses: ./.github/actions/build-and-push
+        with:
+          version: ${{ github.sha }}
+          moving-tag: latest
+          use_build_cloud: ${{ github.event.inputs.use_build_cloud }}
+          build-cloud-endpoint: ${{ vars.DOCKER_BUILD_CLOUD_ENDPOINT || 'mitre/mitre-builder' }}
+
+      # continue-on-error while the one-project consolidation is validated.
+      - name: Update Iron Bank from the published image
+        uses: ./.github/actions/update-ironbank
+        continue-on-error: true
+        with:
+          version: ${{ github.sha }}
+          moving-tag: latest
+          project-id: 17073
+          project-name: vulcan
+          commit-author-name: Automated Vulcan Mainline
+          username: ${{ secrets.SAF_IRONBANK_REPO1_USERNAME }}
+          token: ${{ secrets.SAF_IRONBANK_REPO1_PAT }}
