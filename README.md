@@ -21,7 +21,7 @@ Vulcan models the Security Technical Implementation Guide (STIG) creation proces
 - **👥 Collaborative Authoring**: Multiple authors can work on control sets with built-in review workflows
 - **🔗 Cross-Reference Capabilities**: Look up related controls across published STIGs
 - **📚 STIG Library**: View and reference DISA-published STIG content
-- **🔒 Security**: Database encryption for confidential data using symmetric encryption
+- **🔒 Security**: PBKDF2-SHA512 password hashing, DoD-aligned password policy, account lockout, rate limiting, session limits, and a full audit trail
 - **🔑 Flexible Authentication**: Support for local, GitHub, LDAP, and OIDC/OKTA providers
 - **📬 Notifications**: Email and Slack integration for workflow updates
 
@@ -30,8 +30,10 @@ Vulcan models the Security Technical Implementation Guide (STIG) creation proces
 ### Latest Release: [v2.4.2](https://github.com/mitre/vulcan/releases/tag/v2.4.2)
 
 ```bash
-# Pull the latest Docker image
-docker pull mitre/vulcan:v2.4.2
+# Pull the latest released Docker image.
+# Released tags carry no leading "v" (the release workflow strips it), so pin a
+# specific release as mitre/vulcan:<x.y.z> when you need a fixed version.
+docker pull mitre/vulcan:release-latest
 
 # Or use docker compose for a complete setup
 wget https://raw.githubusercontent.com/mitre/vulcan/master/docker-compose.yml
@@ -66,15 +68,17 @@ yarn docs:preview  # Preview production build
 
 ## 🛠️ Technology Stack
 
+Exact versions are pinned in `.ruby-version`, `Gemfile.lock` and `package.json` — treat those as the source of truth.
+
 ### Core Framework
-- **Ruby 3.4.13** with **Rails 8.1.4**
+- **Ruby 3.4** with **Rails 8.1**
 - **PostgreSQL 18** database
 - **Node.js 24 LTS** for JavaScript runtime
 
 ### Frontend
-- **Vue 2.7.16** (separate instance per page — no shared SPA)
-- **Bootstrap 4.6.2** with Bootstrap-Vue 2.23.1
-- **Turbolinks 5.2.0** for navigation optimization
+- **Vue 2.7** (separate instance per page — no shared SPA, no Turbolinks/Turbo)
+- **Bootstrap 4** with **Bootstrap-Vue 2**
+- **vue-router 3** in hash mode for in-page routing within the component editor and triage views
 - **esbuild** for JavaScript bundling (replaced Webpacker)
 
 ### Testing & Quality
@@ -267,11 +271,10 @@ We welcome contributions! Please see our [Contributing Guidelines](./CONTRIBUTIN
 
 ## 📈 Roadmap
 
-### Upcoming Features (v2.3+)
+### Upcoming Features
 
 - **Vue 3 Migration**: Modernize frontend framework
 - **Bootstrap 5 Upgrade**: Update UI components
-- **Turbolinks Removal**: Simplify navigation architecture
 - **API v2**: Enhanced REST API with GraphQL support
 - **Multi-tenancy**: Support for multiple organizations
 - **Advanced Reporting**: Custom dashboards and metrics

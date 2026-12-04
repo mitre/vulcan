@@ -31,8 +31,6 @@ heroku addons:create heroku-postgresql:mini
 ```bash
 # Ruby buildpack configuration
 heroku config:set RAILS_ENV=production
-heroku config:set RAILS_SERVE_STATIC_FILES=true
-heroku config:set RAILS_LOG_TO_STDOUT=true
 
 # Application configuration
 heroku config:set SECRET_KEY_BASE=$(rails secret)
@@ -50,7 +48,7 @@ heroku config:set VULCAN_APP_URL=https://your-vulcan-app.herokuapp.com
 
 4. **Deploy the application**:
 ```bash
-git push heroku main
+git push heroku master
 ```
 
 Migrations run automatically via the Procfile release phase (`bundle exec rails db:migrate`). No manual migration step is needed.
@@ -68,7 +66,12 @@ Migrations run automatically via the Procfile release phase (`bundle exec rails 
    heroku config:set VULCAN_ADMIN_EMAIL=admin@example.com
    heroku config:set VULCAN_ADMIN_PASSWORD=SecurePassword123!
    ```
-   Admin is created on the next deploy (hooked into `db:prepare` via Docker, or run manually with `heroku run rails admin:bootstrap`).
+   The `Procfile` release phase runs `db:migrate`, not `db:prepare`, so the bootstrap does not fire
+   on its own here — run it once after the deploy:
+
+   ```bash
+   heroku run rake admin:bootstrap
+   ```
 
 ## Configuration
 
@@ -81,8 +84,6 @@ DATABASE_URL=postgres://...
 # Rails configuration
 SECRET_KEY_BASE=your-secret-key
 RAILS_ENV=production
-RAILS_SERVE_STATIC_FILES=true
-RAILS_LOG_TO_STDOUT=true
 
 # Vulcan configuration
 VULCAN_CONTACT_EMAIL=admin@example.com
@@ -145,16 +146,15 @@ See [Configuration](/getting-started/configuration#configure-classification-bann
 For OAuth/OIDC authentication, add:
 
 ```bash
-# GitHub OAuth
-VULCAN_GITHUB_APP_ID=your-github-app-id
-VULCAN_GITHUB_APP_SECRET=your-github-app-secret
-
 # OIDC
 VULCAN_ENABLE_OIDC=true
 VULCAN_OIDC_ISSUER_URL=https://your-provider.com
 VULCAN_OIDC_CLIENT_ID=your-client-id
 VULCAN_OIDC_CLIENT_SECRET=your-client-secret
 ```
+
+GitHub OAuth has no environment-variable form — Devise reads it from `Settings.providers`, which
+exists only in `config/vulcan.yml`. See [GitHub OAuth setup](auth/github.md).
 
 ## Add-ons
 
@@ -215,14 +215,14 @@ Migrations run automatically during the Procfile release phase on every deploy. 
 
 ```bash
 # Deploy updates (migrations run automatically)
-git push heroku main
+git push heroku master
 
 # Manual migration (only if needed)
 heroku run rails db:migrate
 
 # For large migrations, enable maintenance mode first
 heroku maintenance:on
-git push heroku main
+git push heroku master
 heroku maintenance:off
 ```
 
@@ -296,9 +296,10 @@ The postdeploy uses `DISABLE_DATABASE_ENVIRONMENT_CHECK=1` because review apps r
 
 1. **Assets not loading**
    ```bash
-   heroku config:set RAILS_SERVE_STATIC_FILES=true
    heroku run rails assets:precompile
    ```
+   Rails 8 serves precompiled static files by default, so there is no
+   `RAILS_SERVE_STATIC_FILES` to set — if assets 404, they were not built.
 
 2. **Database connection errors**
    ```bash

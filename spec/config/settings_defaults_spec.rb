@@ -261,6 +261,28 @@ RSpec.describe 'Settings defaults' do
     end
   end
 
+  # The example above only proves the value parses to some positive number of
+  # seconds, which is true of anything anyone might set. Pin the template's
+  # fallback literal to the number ENVIRONMENT_VARIABLES.md documents, read
+  # statically so a local .env cannot affect it.
+  describe 'the session timeout default in the settings template' do
+    let(:fallback) do
+      Rails.root.join('config/vulcan.default.yml')
+           .read[/ENV\[['"]VULCAN_SESSION_TIMEOUT['"]\]\s*\|\|\s*(\d+)/, 1]
+    end
+
+    it 'falls back to 900 when VULCAN_SESSION_TIMEOUT is unset' do
+      expect(fallback).to eq('900'),
+                          'the documented VULCAN_SESSION_TIMEOUT default is 900 (15 minutes), but ' \
+                          "config/vulcan.default.yml falls back to #{fallback.inspect}. If this " \
+                          'is intentional, update ENVIRONMENT_VARIABLES.md and this example together.'
+    end
+
+    it 'resolves to fifteen minutes of inactivity' do
+      expect(TimeoutParser.parse(fallback)).to eq(15.minutes.to_i)
+    end
+  end
+
   describe 'auditing is disabled by default in test environment' do
     it 'Audited.auditing_enabled is false' do
       expect(Audited.auditing_enabled).to be(false)

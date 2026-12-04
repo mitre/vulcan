@@ -13,22 +13,31 @@ Get Vulcan up and running in minutes with Docker.
 ### 1. Pull and Run with Docker
 
 ```bash
-# Pull the latest released image
-docker pull mitre/vulcan:release-latest
+git clone https://github.com/mitre/vulcan.git
+cd vulcan
 
-# Or use docker compose for a complete setup
-wget https://raw.githubusercontent.com/mitre/vulcan/master/docker-compose.yml
-wget https://raw.githubusercontent.com/mitre/vulcan/master/setup-docker-secrets.sh
-chmod +x setup-docker-secrets.sh
+# Generate .env with secure secrets (choose 1 for development, 2 for production)
 ./setup-docker-secrets.sh
+
+# Run the published image instead of building locally (optional)
+echo 'IMAGE_NAME=mitre/vulcan:release-latest' >> .env
+
 docker compose up
 ```
+
+::: tip
+Clone the repository rather than downloading `docker-compose.yml` on its own:
+`setup-docker-secrets.sh` reads the `.env.example` / `.env.production.example` templates, and the
+compose file's `web` service builds from the repository when `IMAGE_NAME` is not set.
+:::
 
 ### 2. Access Vulcan
 
 Open your browser and navigate to: `http://localhost:3000`
 
-The first user to register becomes admin automatically.
+The first user to register becomes admin automatically — this holds for the development template
+(option 1). The production template sets `VULCAN_FIRST_USER_ADMIN=false` and disables
+self-registration, so use the admin bootstrap variables below instead.
 
 ::: tip Admin Bootstrap
 For automated deployments, you can pre-configure an admin account via environment variables (`VULCAN_ADMIN_EMAIL` and `VULCAN_ADMIN_PASSWORD`). See [Environment Variables](environment-variables.md) for details.

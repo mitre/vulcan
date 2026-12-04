@@ -1,8 +1,20 @@
 # Kubernetes Deployment
 
+::: danger These manifests are unverified
+Nothing on this page is exercised by CI, and the project does not publish a
+Helm chart. The manifests below are a starting point written from the
+Dockerfile and Compose files, not a deployment anyone runs: no job applies
+them to a cluster, so a broken selector or a missing Secret is not caught
+before you hit it.
+
+Treat them as a worked example to adapt and review, not as a tested recipe.
+Vulcan's CI-covered deployment paths are [Docker Compose](docker) and
+[bare metal](bare-metal).
+:::
+
 ## Overview
 
-Vulcan can be deployed to Kubernetes using the provided example manifests. This guide covers deployment, configuration, and best practices for running Vulcan in a Kubernetes environment.
+Vulcan can be deployed to Kubernetes using the example manifests below. This guide covers deployment, configuration, and best practices for running Vulcan in a Kubernetes environment.
 
 ## Prerequisites
 
@@ -48,8 +60,6 @@ type: Opaque
 stringData:
   postgresql-password: "secure_database_password"
   key-base: "$(openssl rand -hex 64)"
-  cipher-password: "$(openssl rand -hex 32)"
-  cipher-salt: "$(openssl rand -hex 32)"
   ldap-password: "ldap_service_account_password"
   oidc-client-secret: "your_oidc_client_secret"
 ```
@@ -58,10 +68,6 @@ Generate secure values:
 ```bash
 # Generate SECRET_KEY_BASE
 echo "key-base: $(openssl rand -hex 64)"
-
-# Generate cipher keys
-echo "cipher-password: $(openssl rand -hex 32)"
-echo "cipher-salt: $(openssl rand -hex 32)"
 ```
 
 Apply the secret:
@@ -104,8 +110,8 @@ data:
       user_registration:
         enabled: true
       
-      project_create_permission:
-        enabled: true
+      project:
+        create_permission_enabled: true
 ```
 
 Apply the ConfigMap:
@@ -145,7 +151,10 @@ spec:
       automountServiceAccountToken: false  # Security best practice
       containers:
       - name: vulcan-web
-        image: mitre/vulcan:v2.3.1
+        # Released tags carry no leading "v" (the release workflow strips it):
+        # mitre/vulcan:<x.y.z>, or mitre/vulcan:release-latest for the newest release.
+        # Pin a specific version in production.
+        image: mitre/vulcan:release-latest
         imagePullPolicy: Always
         ports:
         - containerPort: 3000
@@ -159,7 +168,7 @@ spec:
             memory: 2Gi
         volumeMounts:
         - name: config-volume
-          mountPath: /app/config/vulcan.yml
+          mountPath: /rails/config/vulcan.yml
           subPath: vulcan-config.yml
         env:
         # Database Configuration
@@ -174,27 +183,13 @@ spec:
         # Rails Configuration
         - name: RAILS_ENV
           value: production
-        - name: RAILS_SERVE_STATIC_FILES
-          value: "true"
-        - name: RAILS_LOG_TO_STDOUT
-          value: "true"
+        # The production environment logs to stdout and serves static files by
+        # default; RAILS_LOG_TO_STDOUT and RAILS_SERVE_STATIC_FILES are not read.
         - name: SECRET_KEY_BASE
           valueFrom:
             secretKeyRef:
               name: vulcansecrets
               key: key-base
-        
-        # Security Keys
-        - name: CIPHER_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: vulcansecrets
-              key: cipher-password
-        - name: CIPHER_SALT
-          valueFrom:
-            secretKeyRef:
-              name: vulcansecrets
-              key: cipher-salt
         
         # Application Configuration
         - name: VULCAN_WELCOME_TEXT
@@ -302,8 +297,10 @@ metadata:
   name: vulcan
   namespace: vulcan
 spec:
+  # Must match the Deployment's pod labels (app: vulcan-web) or the Service
+  # gets zero endpoints and the Ingress routes nowhere.
   selector:
-    app: vulcan
+    app: vulcan-web
   ports:
   - protocol: TCP
     port: 80
@@ -344,12 +341,17 @@ spec:
 
 ### ConfigMap for Non-Sensitive Settings
 
+Environment variables are an alternative to the mounted `vulcan.yml` above.
+Give this ConfigMap a different name — reusing `vulcan-config` would replace
+the ConfigMap that holds the `vulcan-config.yml` key and break the volume
+mount's `subPath`.
+
 ```yaml
-# k8s-vulcan-config.yaml
+# k8s-vulcan-env.yaml
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: vulcan-config
+  name: vulcan-env
   namespace: vulcan
 data:
   VULCAN_ENABLE_OIDC: "true"
@@ -357,6 +359,15 @@ data:
   VULCAN_OIDC_CLIENT_ID: "your-client-id"
   VULCAN_CONTACT_EMAIL: "vulcan-admin@example.com"
   VULCAN_APP_URL: "https://vulcan.example.com"
+```
+
+A ConfigMap only reaches the container if the Deployment asks for it, so add
+it to the `vulcan-web` container spec:
+
+```yaml
+        envFrom:
+        - configMapRef:
+            name: vulcan-env
 ```
 
 ### Database Setup
@@ -400,7 +411,7 @@ Mount in deployment:
 ```yaml
 volumeMounts:
 - name: uploads
-  mountPath: /app/public/uploads
+  mountPath: /rails/storage
 volumes:
 - name: uploads
   persistentVolumeClaim:
@@ -427,17 +438,22 @@ spec:
           - name: postgres-backup
             image: postgres:18
             env:
+            # The Secret created in step 2 of the Quick Start. This page never
+            # creates a "postgres-secret".
             - name: PGPASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: postgres-secret
-                  key: password
+                  name: vulcansecrets
+                  key: postgresql-password
             command:
             - /bin/bash
             - -c
             - |
               DATE=$(date +%Y%m%d_%H%M%S)
-              pg_dump -h postgres -U vulcan vulcan > /backup/vulcan_$DATE.sql
+              # Host is the PostgreSQL Service name. The Bitnami chart installed
+              # as release "postgres" below creates "postgres-postgresql";
+              # change it to match your own database Service.
+              pg_dump -h postgres-postgresql -U vulcan vulcan > /backup/vulcan_$DATE.sql
               # Upload to S3 or other storage
               # aws s3 cp /backup/vulcan_$DATE.sql s3://backups/vulcan/
             volumeMounts:
@@ -463,7 +479,8 @@ spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: vulcan
+    # The Deployment created above is named vulcan-web.
+    name: vulcan-web
   minReplicas: 2
   maxReplicas: 10
   metrics:
@@ -512,9 +529,10 @@ metadata:
   name: vulcan-netpol
   namespace: vulcan
 spec:
+  # Selects the web pods by the labels the Deployment actually sets.
   podSelector:
     matchLabels:
-      app: vulcan
+      app: vulcan-web
   policyTypes:
   - Ingress
   - Egress
@@ -528,9 +546,11 @@ spec:
       port: 3000
   egress:
   - to:
+    # Match your PostgreSQL pods' labels. The Bitnami chart labels them
+    # app.kubernetes.io/name: postgresql, not app: postgres.
     - podSelector:
         matchLabels:
-          app: postgres
+          app.kubernetes.io/name: postgresql
     ports:
     - protocol: TCP
       port: 5432
@@ -542,18 +562,18 @@ spec:
 
 1. **Database Connection Failed**
    ```bash
-   kubectl logs -n vulcan deployment/vulcan
-   kubectl describe pod -n vulcan vulcan-xxx
+   kubectl logs -n vulcan deployment/vulcan-web
+   kubectl describe pod -n vulcan -l app=vulcan-web
    ```
 
 2. **Asset Compilation Issues**
    ```bash
-   kubectl exec -n vulcan deployment/vulcan -- rails assets:precompile
+   kubectl exec -n vulcan deployment/vulcan-web -- rails assets:precompile
    ```
 
 3. **Migration Pending**
    ```bash
-   kubectl exec -n vulcan deployment/vulcan -- rails db:migrate
+   kubectl exec -n vulcan deployment/vulcan-web -- rails db:migrate
    ```
 
 ### Debug Commands
@@ -563,10 +583,10 @@ spec:
 kubectl get pods -n vulcan
 
 # View logs
-kubectl logs -n vulcan -l app=vulcan --tail=100
+kubectl logs -n vulcan -l app=vulcan-web --tail=100
 
 # Execute shell in pod
-kubectl exec -it -n vulcan deployment/vulcan -- bash
+kubectl exec -it -n vulcan deployment/vulcan-web -- bash
 
 # Check events
 kubectl get events -n vulcan --sort-by='.lastTimestamp'
@@ -587,11 +607,9 @@ kubectl get events -n vulcan --sort-by='.lastTimestamp'
 
 ## Example Files
 
-Complete example manifests are available in the repository:
-- [k8s-vulcan-deployment-example.yaml](https://github.com/mitre/vulcan/blob/master/docs-old/k8s/k8s-vulcan-deployment-example.yaml)
-- [k8s-vulcan-config-example.yml](https://github.com/mitre/vulcan/blob/master/docs-old/k8s/k8s-vulcan-config-example.yml)
-- [k8s-vulcan-secrets-example.yaml](https://github.com/mitre/vulcan/blob/master/docs-old/k8s/k8s-vulcan-secrets-example.yaml)
-- [k8s-vulcan-ingress-example.yaml](https://github.com/mitre/vulcan/blob/master/docs-old/k8s/k8s-vulcan-nginx-ingress-example.yaml)
+The repository ships no Kubernetes manifests; the `docs-old/k8s/` directory
+these links once pointed at no longer exists. The YAML on this page is the
+example, and it is unverified — see the warning at the top.
 
 ## Next Steps
 

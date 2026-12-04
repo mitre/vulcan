@@ -14,19 +14,26 @@ This document lists all environment variables that can be used to configure Vulc
 | Variable | Description | Default | Example |
 |----------|-------------|---------|---------|
 | `DATABASE_URL` | PostgreSQL connection string (12-factor, takes precedence) | - | `postgres://user:pass@localhost:5432/vulcan_production` |
-| `DATABASE_PORT` | PostgreSQL client connection port (used by database.yml) | `5432` | `5435` |
+| `DATABASE_PORT` | PostgreSQL port — the port `database.yml` connects to, and the host port `docker-compose.dev.yml` publishes the dev database on | `5432` | `5435` |
 | `DATABASE_HOST` | PostgreSQL host (used by database.yml) | `127.0.0.1` | `localhost` |
 | `DATABASE_GSSENCMODE` | GSSAPI encryption mode (set to `disable` on macOS with Kerberos) | `prefer` | `disable` |
 | `DATABASE_NAME` | Override database name (dev + production only; test is hardcoded) | `vulcan_development` / `vulcan_production` | `vulcan_staging` |
-| `POSTGRES_PORT` | Docker host-side port mapping (should match DATABASE_PORT) | `5432` | `5435` |
 | `POSTGRES_USER` | PostgreSQL username (Docker init + database.yml) | `postgres` | `vulcan_user` |
 | `POSTGRES_PASSWORD` | PostgreSQL password (Docker init + database.yml) | `postgres` | `secure_password` |
 | `POSTGRES_DB` | PostgreSQL database name (Docker container init only, not used by database.yml) | `vulcan_production` | `vulcan_prod` |
-| `PORT` | Application server (Puma) listen port | `3000` | `3001` |
+| `PORT` | Application server (Puma) listen port *inside* the process | `3000` | `3001` |
+| `VULCAN_PORT` | Host-side port the web container is published on by `docker-compose.yml` and `docker-compose.dev.yml`. The container always listens on 3000; this only changes the host side. | `3000` | `3001` |
 
 **Note:** `DATABASE_URL` takes precedence when set (recommended for Heroku, Kubernetes). Individual variables (`POSTGRES_USER`, `POSTGRES_PASSWORD`, etc.) are used as fallback.
 
-**Deprecated:** `VULCAN_VUE_DATABASE_PASSWORD` and `DB_SUFFIX` are removed. Use `POSTGRES_PASSWORD` and `DATABASE_NAME` respectively. `POSTGRES_DB` is no longer read by database.yml — use `DATABASE_NAME` for all environments. Test database name (`vulcan_test`) is hardcoded to prevent collision with development.
+**Deprecated / removed:**
+
+- `VULCAN_VUE_DATABASE_PASSWORD` → use `POSTGRES_PASSWORD`
+- `DB_SUFFIX` → use `DATABASE_NAME`
+- `POSTGRES_PORT` → use `DATABASE_PORT`. It was a second name for the same host port; `docker-compose.dev.yml` now reads `DATABASE_PORT` directly, so there is one port variable and nothing to keep in sync. A leftover `POSTGRES_PORT` in `.env` is ignored.
+- `POSTGRES_DB` is no longer read by `database.yml` — use `DATABASE_NAME` for all environments.
+
+Test database name (`vulcan_test`) is hardcoded to prevent collision with development.
 
 **Multi-Project Development**: See the [port registry](/development/port-registry) for recommended port assignments when running multiple projects simultaneously.
 
@@ -38,6 +45,7 @@ This document lists all environment variables that can be used to configure Vulc
 | `VULCAN_WELCOME_TEXT` | Extra welcome text under the sign-in page heading | — (unset; the page carries its own heading) | `Welcome to MITRE Vulcan` |
 | `VULCAN_CONTACT_EMAIL` | Contact email for notifications and default SMTP username | — (unset) | `support@mycompany.com` |
 | `VULCAN_DOCS_REQUIRE_LOGIN` | Require a signed-in user to read the in-app documentation site at `/docs` | `false` (public) | `true` |
+| `VULCAN_DOCS_BASE` | Mount path the in-app documentation site is built for. Must match the route that serves it, or every asset on the page 404s. | `/docs/` | `/help/` |
 
 ## Authentication Settings
 
@@ -102,7 +110,11 @@ When `VULCAN_SEED_DEMO_DATA=true`, `db:seed` creates sample users, projects, and
 
 If no admin user exists (i.e., `VULCAN_ADMIN_EMAIL` was not set), a fallback demo admin is created:
 - **Email**: `admin@example.com`
-- **Password**: `12qwaszx\!@QWASZX` (DoD 2222/15 compliant)
+- **Password**: `12qwaszx\!@QWASZX` (DoD 2222/15 compliant), or `VULCAN_SEED_ADMIN_PASSWORD` when set
+
+| Variable | Description | Default | Example |
+|----------|-------------|---------|---------|
+| `VULCAN_SEED_ADMIN_PASSWORD` | Password for every seeded demo account (admin, viewer, author, reviewer) | `12qwaszx!@QWASZX` | `SecurePass123!` |
 
 If an admin already exists from `admin:bootstrap`, the demo admin is skipped and only sample projects/users are created.
 
@@ -404,7 +416,6 @@ For local development, settings are split across three files in the project root
 ```bash
 # .env — database (see docs/site/development/port-registry.md for multi-project ports)
 DATABASE_PORT=5435
-POSTGRES_PORT=5435
 DATABASE_HOST=127.0.0.1
 DATABASE_GSSENCMODE=disable
 ```
@@ -436,8 +447,7 @@ When using Docker, you can set environment variables in:
 ```yaml
 # docker-compose.yml
 environment:
-  RAILS_LOG_TO_STDOUT: "true"
-  STRUCTURED_LOGGING: "true"  # Enable JSON logging for CloudWatch/monitoring
+  STRUCTURED_LOGGING: "true"  # OIDC discovery events as JSON for CloudWatch/monitoring
   # Other environment variables...
 ```
 
@@ -445,39 +455,68 @@ environment:
 ```json
 {
   "environment": [
-    {"name": "RAILS_LOG_TO_STDOUT", "value": "true"},
     {"name": "STRUCTURED_LOGGING", "value": "true"}
   ]
 }
 ```
 
-This ensures OIDC auto-discovery events and all application logs are visible in your container orchestration platform's logging system.
+Vulcan's production environment already logs to stdout, so the orchestration platform collects every log line without further configuration. `STRUCTURED_LOGGING` only changes the format of the OIDC auto-discovery events.
 
 ## Rails/Framework Settings
 
 | Variable | Description | Default | Example |
 |----------|-------------|---------|---------|
-| `RAILS_MASTER_KEY` | Rails master key for credentials | - | Generated by Rails |
-| `RAILS_LOG_TO_STDOUT` | Log to stdout instead of files | - | `true` |
-| `RAILS_SERVE_STATIC_FILES` | Serve static files in production | - | `true` |
-| `RAILS_FORCE_SSL` | Force HTTPS redirects (set to `false` for Docker without SSL termination) | `true` | `false` |
-| `RAILS_MAX_THREADS` | Database connection pool size per process | `5` | `10` |
+| `SECRET_KEY_BASE` | Rails secret key base. **Required in production** — Rails refuses to boot without it. Generate with `openssl rand -hex 64` or `rails secret`; `setup-docker-secrets.sh` writes one into `.env`. | - | 128 hex characters |
+| `RAILS_ENV` | Rails environment | `development` | `production` |
+| `RAILS_FORCE_SSL` | Force HTTPS redirects. Rails defaults this to `true`, but `docker-compose.yml` overrides it to `false` for the HTTP quickstart; set it to `true` in `.env` once a reverse proxy terminates TLS. | `true` (Rails), `false` (compose) | `true` |
+| `RAILS_MAX_THREADS` | Puma threads per process and the matching DB connection pool size | `3` | `10` |
+| `WEB_CONCURRENCY` | Puma worker processes. Read by Puma itself, not by `config/puma.rb` — see the sizing note below. | `0` (single process) | `2` |
 | `RAILS_LOG_LEVEL` | Production log verbosity | `info` | `debug` |
+| `PIDFILE` | Puma pidfile path (unset = no pidfile) | - | `tmp/pids/server.pid` |
+| `SOLID_QUEUE_IN_PUMA` | Run the Solid Queue worker inside the Puma process | - | `true` |
+| `REDIS_URL` | Action Cable Redis connection | `redis://localhost:6379/1` | `redis://cache:6379/1` |
+
+### Sizing `WEB_CONCURRENCY`
+
+`config/puma.rb` never calls `workers`, so it is easy to assume the variable
+does nothing. It is Puma's own default that reads it
+(`workers = ENV['WEB_CONCURRENCY']`, 0 when unset), and any value above 1 also
+turns on `preload_app`. So:
+
+- A bare `docker run` of the image gets a single Puma process, because nothing
+  in the image sets the variable.
+- **`docker compose up` does not.** `.env.production.example` ships
+  `WEB_CONCURRENCY=2`, and `docker-compose.yml` loads `.env` into the web
+  service, so a deployment built from the template boots in cluster mode with
+  two preloaded workers.
+- Heroku review apps from `app.json` get the same two workers, on a 512 MB
+  `basic` dyno.
+
+The consequence to plan for is connections and memory, not throughput:
+`config/database.yml` derives `pool` from `RAILS_MAX_THREADS` **per process**.
+The template's `RAILS_MAX_THREADS=5` with `WEB_CONCURRENCY=2` therefore opens
+10 database connections rather than 5, and runs two copies of the application.
+Size PostgreSQL's `max_connections` and the host's memory for
+`WEB_CONCURRENCY x RAILS_MAX_THREADS`, or comment `WEB_CONCURRENCY` out to run
+single-process.
+
+`RAILS_LOG_TO_STDOUT` and `RAILS_SERVE_STATIC_FILES` are **not read** by
+Vulcan: `config/environments/production.rb` assigns the stdout logger
+unconditionally and Rails 8 serves static files by default. They have been
+removed from the Dockerfile, `app.json` and the env templates, because an
+operator who sees a variable set in a deployment template reasonably assumes
+turning it off does something.
 
 ## Container Logging (Production)
 
 | Variable | Description | Default | Example |
 |----------|-------------|---------|---------|
-| `RAILS_LOG_TO_STDOUT` | Enable container-friendly logging | `false` | `true` |
-| `STRUCTURED_LOGGING` | Enable JSON structured logging for CloudWatch/monitoring | `false` | `true` |
-| `DOCKER_CONTAINER` | Indicates running in Docker container (auto-detected) | - | `true` |
-| `ECS_CONTAINER_METADATA_URI` | AWS ECS metadata URI (auto-detected) | - | Auto-set by ECS |
+| `STRUCTURED_LOGGING` | Emit OIDC auto-discovery events as single-line JSON for CloudWatch/Splunk parsing | unset (human-readable format) | `true` |
 
 **Container Logging Features**:
-- **Automatic Detection**: Vulcan automatically detects container environments (Docker, ECS, Kubernetes)
-- **JSON Logging**: When `STRUCTURED_LOGGING=true`, logs are output in JSON format for easy parsing by CloudWatch, Splunk, etc.
-- **OIDC Discovery Visibility**: All OIDC auto-discovery events are logged with detailed context for production debugging
-- **Request Tracking**: Includes request IDs in structured logs when available
+- **Stdout by default**: the production environment logs to stdout, so container runtimes collect Vulcan's logs with no extra configuration.
+- **OIDC Discovery Visibility**: all OIDC auto-discovery events are logged with detailed context for production debugging. `STRUCTURED_LOGGING` switches those events from the human-readable format to JSON; other Rails log lines keep the standard Rails format either way.
+- **Request Tracking**: production log lines are tagged with the Rails request ID (`config.log_tags = [:request_id]`).
 
 ## GitHub OAuth (Optional)
 
@@ -485,6 +524,19 @@ This ensures OIDC auto-discovery events and all application logs are visible in 
 |----------|-------------|---------|---------|
 | `GITHUB_APP_ID` | GitHub OAuth app ID | - | `your_github_app_id` |
 | `GITHUB_APP_SECRET` | GitHub OAuth app secret | - | `your_github_app_secret` |
+
+These two are not read by the application on their own — Devise registers the
+GitHub strategy from a `providers:` entry in `vulcan.yml`, and that entry is
+what reads them. See the [GitHub authentication guide](/deployment/auth/github)
+for the required `providers:` block.
+
+## Maintenance Task Variables
+
+Read only by the rake task named, not by the running application.
+
+| Variable | Description | Required by | Example |
+|----------|-------------|-------------|---------|
+| `VULCAN_CCI_XML_PATH` | Path to a DISA CCI-to-NIST XML list; regenerates `app/lib/cci_map/constants.rb` | `rake cci:parse_cci_to_nist` | `/tmp/U_CCI_List.xml` |
 
 ## Notes
 
