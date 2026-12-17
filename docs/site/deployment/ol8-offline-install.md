@@ -7,46 +7,54 @@ dependencies on the **Oracle Linux 8.10 (x86_64)** VM.
 
 | Purpose | Packages |
 | --- | --- |
-| System tools | `bash`, `coreutils`, `curl`, `gzip`, `shadow-utils`, `sudo`, `systemd`, `tar`, `vim-minimal` |
+| System tools | `bash`, `coreutils`, `curl`, `gzip`, `shadow-utils`, `sudo`, `tar` |
 | Runtime libraries | `libffi`, `libyaml`, `openssl-libs`, `readline`, `zlib`, and either `libpq` or `libpq5` |
 | PostgreSQL 18 (PGDG) | `postgresql18`, `postgresql18-server`, `postgresql18-contrib` |
 
-PostgreSQL 18 must be running locally with peer authentication and the
-`plpgsql` and `pg_trgm` extensions available.
+PostgreSQL 18 must run locally with peer authentication.
 
 ## Part 1 — Build on the connected machine
 
-Use the same OS and architecture as the offline VM. Start with an empty
-`/opt/vulcan`. Run each part in a fresh Bash session. Stop if a command fails.
+Start with an empty `/opt/vulcan`. Run all build steps in one Bash session.
+Stop if a command fails.
 
 If your network inspects HTTPS, trust your organization's CA and set
-`NODE_EXTRA_CA_CERTS` to its PEM file. Keep TLS verification enabled.
+`NODE_EXTRA_CA_CERTS` to its PEM file.
 
 ### 1. Install build dependencies and mise
 
 ```bash
 sudo dnf -y module enable rust-toolset
-sudo dnf -y install git curl jq tar gzip xz bzip2 patch which \
+sudo dnf -y --repo=ol8_baseos_latest --repo=ol8_appstream \
+  --repo=ol8_codeready_builder install \
+  git curl jq tar gzip xz bzip2 patch which \
   gcc gcc-c++ make rust cargo clang pkgconf-pkg-config \
-  openssl-devel libffi-devel zlib-devel libpq-devel
+  openssl-devel libffi-devel libyaml-devel readline-devel zlib-devel libpq-devel
 
+set -o pipefail
 curl -fsSL https://mise.run | sh
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
 ### 2. Clone the release
 
+Set `VULCAN_TAG` to the [release tag](https://github.com/mitre/vulcan/releases) you want to build.
+
 ```bash
+VULCAN_TAG=v2.4.2
+
 sudo install -d -o "$USER" /opt/vulcan
 cd /opt/vulcan
-git clone --branch v2.4.2 https://github.com/mitre/vulcan.git app
+git clone --branch "$VULCAN_TAG" https://github.com/mitre/vulcan.git app
 cd app
 ```
 
-### 3. Install Ruby, Node.js and Yarn
+### 3. Compile Ruby from source and install Node.js and Yarn
 
 ```bash
 export MISE_DATA_DIR=/opt/vulcan/mise
+export MISE_RUBY_COMPILE=true
+export RUBY_CONFIGURE_OPTS="--with-openssl-dir=/usr"
 MISE_YARN_VERSION=$(
   jq -er '.packageManager | capture("^yarn@(?<v>[^+]+)").v' package.json
 ) &&
@@ -56,7 +64,7 @@ MISE_YARN_VERSION=$(
   ruby --version && node --version && yarn --version
 ```
 
-### 4. Install Bundler and production gems from `Gemfile.lock`
+### 4. Install Bundler and production gems
 
 ```bash
 bundler_version=$(
@@ -70,7 +78,7 @@ bundler_version=$(
   bundle install
 ```
 
-### 5. Install JavaScript dependencies and build the assets
+### 5. Build the assets
 
 ```bash
 export YARN_PRODUCTION=false
@@ -93,6 +101,8 @@ tar -czf "$HOME/$bundle" --no-wildcards-match-slash \
   --exclude=.git --exclude=app/app/assets --exclude='*.key' \
   --exclude='app/public/assets/*.map' \
   --exclude='mise/installs/ruby/*/share/ri' \
+  --exclude='mise/installs/ruby/*/lib/ruby/gems/*/cache' \
+  --exclude='mise/installs/ruby/*/lib/ruby/gems/*/bundler' \
   --exclude='app/vendor/bundle/ruby/*/cache' \
   ruby "$(readlink ruby)" app/.bundle/config \
   app/Gemfile app/Gemfile.lock app/Rakefile app/VERSION app/config.ru \
@@ -102,13 +112,15 @@ tar -czf "$HOME/$bundle" --no-wildcards-match-slash \
   (cd "$HOME" && sha256sum "$bundle" > "$bundle.sha256")
 ```
 
-Transfer the archive and its `.sha256` file from your home directory to the offline VM.
+Copy the archive and its `.sha256` file from `$HOME` to the offline VM.
 
 ## Part 2 — Install on the offline machine
 
+For an existing installation, follow the [upgrade steps](#updating-an-existing-offline-install).
+
 ### 1. Verify and unpack the archive
 
-On the offline VM, create the service account and storage directory once.
+Create the `vulcan` account and storage directory.
 
 ```bash
 sudo useradd --system --user-group --create-home \
@@ -116,10 +128,8 @@ sudo useradd --system --user-group --create-home \
   sudo install -d -o vulcan -g vulcan /var/lib/vulcan/storage
 ```
 
-Run the next block from the directory containing the archive and checksum.
-`/opt/vulcan` must be absent. If testing on the Part 1 VM, move the build
-aside first with `sudo mv -Tn /opt/vulcan /opt/vulcan.build`. For an existing
-installation, follow the [upgrade steps](#updating-an-existing-offline-install).
+Set `bundle` to the filename of the archive you copied. Run this from the directory
+containing the archive and checksum. `/opt/vulcan` must not exist.
 
 ```bash
 bundle=vulcan-v2.4.2-ol8-x86_64.tar.gz
@@ -133,13 +143,20 @@ sha256sum -c "$bundle.sha256" &&
 
 ### 2. Create the database and role
 
-Skip `createuser` and `createdb` if the role and database already exist.
-If your socket directory differs, update `psql -h` below and `DATABASE_HOST`
-in step 3.
+If your socket directory differs, replace `/var/run/postgresql` throughout Part 2.
+Confirm the server reports `18.x` and lists `plpgsql` and `pg_trgm`.
 
 ```bash
-sudo -u postgres createuser vulcan
-sudo -u postgres createdb --owner=vulcan vulcan_production
+sudo -u postgres psql -X -h /var/run/postgresql -d postgres \
+  -c 'SHOW server_version' \
+  -c "SELECT name FROM pg_available_extensions WHERE name IN ('plpgsql', 'pg_trgm')"
+```
+
+Skip `createuser` and `createdb` if the role and database already exist.
+
+```bash
+sudo -u postgres createuser -h /var/run/postgresql vulcan
+sudo -u postgres createdb -h /var/run/postgresql --owner=vulcan vulcan_production
 sudo -u vulcan psql -h /var/run/postgresql -d vulcan_production \
   -c 'SELECT current_user'
 ```
@@ -148,15 +165,13 @@ Confirm the query prints `vulcan`.
 
 ### 3. Configure Vulcan
 
-In the **offline VM's terminal**, switch to `vulcan`.
+Run the remaining steps as `vulcan`.
 
 ```bash
 sudo -H -u vulcan bash
 ```
 
-To create the `.env` file at `/var/lib/vulcan/vulcan.env`, **paste the entire
-block into that terminal**, including `(` and `)`. Skip this block if the
-file already exists.
+Skip this block if `/var/lib/vulcan/vulcan.env` exists.
 
 ```bash
 (
@@ -179,16 +194,12 @@ EOF
 )
 ```
 
-Edit the file to change `DATABASE_HOST` or add [site settings](../getting-started/configuration.md).
-Quote values that contain spaces.
+Add any [site settings](../getting-started/configuration.md) to `vulcan.env`.
+Quote values containing spaces.
 
-```bash
-vi /var/lib/vulcan/vulcan.env
-```
+### 4. Prepare the database and create an administrator
 
-### 4. Prepare the database and sign-in account
-
-Load the settings now, in each new `vulcan` shell and after editing `vulcan.env`.
+Load the settings in each new shell and after editing `vulcan.env`.
 
 ```bash
 cd /opt/vulcan/app
@@ -205,14 +216,24 @@ bundle check &&
     -e 'puts "Native gems loaded"'
 ```
 
-Have the administrator install any missing libraries and repeat the check.
-When prompted, set an administrator password with at least 15 characters,
-including two uppercase letters, two lowercase letters, two digits and two
-special characters.
+The administrator password requires at least 15 characters, including two
+uppercase letters, two lowercase letters, two digits and two special characters.
 
 ```bash
 ./bin/rails db:prepare && ./bin/rails db:create_admin
 ```
+
+::: details Optional — load the bundled SRGs and STIGs
+
+```bash
+./bin/rails runner '
+  require Rails.root.join("lib/seed_helpers")
+  load Rails.root.join("db/seeds/data/02_srgs.rb")
+  load Rails.root.join("db/seeds/data/03_stigs.rb")
+'
+```
+
+:::
 
 ### 5. Start and verify Vulcan
 
@@ -220,39 +241,33 @@ special characters.
 RAILS_FORCE_SSL=false ./bin/rails server -b 127.0.0.1 -p 3000
 ```
 
-From another terminal on the target, confirm both requests return HTTP 200.
+In another terminal on the VM, confirm both requests return HTTP 200.
 
 ```bash
 curl -I http://127.0.0.1:3000/up
 curl -I http://127.0.0.1:3000/docs/
 ```
 
-Stop the test server with Ctrl+C. In production, configure your HTTPS reverse
-proxy to set `X-Forwarded-Proto` to `https`. Use the
-[systemd example](./bare-metal.md#process-management-with-systemd) with these
-service settings.
+Sign in as the administrator at `http://127.0.0.1:3000`.
+For SSH access, forward the port with `-L 3000:127.0.0.1:3000`.
 
-```ini
-User=vulcan
-WorkingDirectory=/opt/vulcan/app
-EnvironmentFile=/var/lib/vulcan/vulcan.env
-ExecStart=/opt/vulcan/app/bin/rails server -b 127.0.0.1 -p 3000
-StandardOutput=journal
-StandardError=journal
-```
-
-Sign in as the administrator. Upload the XCCDF files from `db/seeds/srgs/`
-and `db/seeds/stigs/` on the SRGs and STIGs pages.
+Press Ctrl+C to stop Rails.
 
 ## Updating an existing offline install
 
-1. Check the [upgrade guide](./upgrade-guide.md) and build the new release on
-   a fresh builder. Transfer and verify the new archive and checksum.
-2. Stop Vulcan. Back up the database and `/var/lib/vulcan`, then move
+1. Review the [upgrade guide](./upgrade-guide.md). Repeat Part 1 with the new release tag
+   and verify the checksum on the offline VM.
+2. Stop Rails with Ctrl+C. Back up the database and `/var/lib/vulcan`, then move
    `/opt/vulcan` to a backup location.
-3. Run only the second block in Part 2, step 1. Reuse the existing account,
-   storage and `/var/lib/vulcan/vulcan.env`, including its `SECRET_KEY_BASE`.
-4. As `vulcan`, load the environment and check the gems as in Part 2, step 4. Run
-   `./bin/rails db:prepare`, `./bin/rails upgrade:auto` and
-   `./bin/rails upgrade:verify` in order.
-5. Resolve any reported issues, restart Vulcan and check `/up` and `/docs/`.
+3. Run only the second block in [step 1](#_1-verify-and-unpack-the-archive) with the new archive name.
+   Keep the existing account, storage and `vulcan.env`, including `SECRET_KEY_BASE`.
+4. As `vulcan`, run the first two blocks in [step 4](#_4-prepare-the-database-and-create-an-administrator)
+   to load the settings and check the gems. Then run the upgrade.
+
+   ```bash
+   ./bin/rails db:prepare &&
+     ./bin/rails upgrade:auto &&
+     ./bin/rails upgrade:verify
+   ```
+
+5. Resolve any errors, then [start and verify Vulcan](#_5-start-and-verify-vulcan).
