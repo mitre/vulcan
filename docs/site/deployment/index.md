@@ -23,7 +23,8 @@ Choose the deployment method that fits your infrastructure and team.
 
 **Enterprise / multi-tenant?** [Kubernetes](kubernetes) with Helm chart for scaling and isolation.
 
-**Air-gapped / classified network?** [Bare Metal](bare-metal) for full control without container dependencies.
+**Air-gapped / classified network?** Use the [OL8 offline install](/deployment/ol8-offline-install)
+for Oracle Linux 8 or [Bare Metal](bare-metal) for other Linux hosts.
 
 ## Common Requirements (All Deployments)
 
