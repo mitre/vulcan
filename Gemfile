@@ -58,9 +58,11 @@ gem 'mitre-settingslogic', '~> 3.0'
 # Reduces boot times through caching; required in config/boot.rb
 gem 'bootsnap', '>= 1.4.2', require: false
 
-# Ruby 3.4 compatibility - these will be removed from stdlib
-gem 'abbrev'
+# Not a default gem as of Ruby 3.4
 gem 'csv'
+# Not a default gem as of Ruby 4.0; required by lib/tasks/db_analyze.rake and
+# the performance specs.
+gem 'benchmark'
 
 gem 'audited', '~> 5.8.0'
 
@@ -98,9 +100,6 @@ gem 'ox'
 
 gem 'rubyzip'
 
-# Markdown rendering for in-app DISA guide
-gem 'commonmarker'
-
 # Rate limiting and request throttling
 gem 'rack-attack'
 
@@ -117,8 +116,6 @@ group :development do
   gem 'listen', '~> 3.7'
   # Access an interactive console on exception pages or by calling 'console' anywhere in the code.
   gem 'web-console', '>= 3.3.0'
-  # Letter opener for email previews in development
-  gem 'letter_opener'
   # Process manager for Procfile-based applications (development only)
   gem 'foreman'
   # Git hooks management (lefthook installed via brew, not bundled)
@@ -165,8 +162,9 @@ group :development, :test do
   gem 'swagcov', github: 'aaronlippold/swagcov', branch: 'fix/optional-route-segments'
 end
 
-# Windows and Mac do not include zoneinfo files, so bundle the tzinfo-data gem
-gem 'tzinfo-data'
+# Windows and JRuby do not use the system zoneinfo files, so they need the
+# tzinfo-data gem. Linux and macOS read the operating system's own.
+gem 'tzinfo-data', platforms: %i[windows jruby]
 
 gem 'highline', '~> 3.1'
 # Ruby wrapper around slack API
