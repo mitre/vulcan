@@ -2,7 +2,9 @@
 
 source 'https://rubygems.org'
 
-ruby '3.4.13'
+# The supported range. Development, CI and the image use the one release in
+# .ruby-version; the RPM uses the Ruby each Enterprise Linux release ships.
+ruby '>= 3.3', '< 4.1'
 
 # Bundle edge Rails instead: gem 'rails', github: 'rails/rails'
 gem 'rails', '~> 8.1.0'

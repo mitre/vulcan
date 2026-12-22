@@ -8,6 +8,8 @@ RSpec.describe 'OpenAPI specification (doc/openapi.yaml)' do
   let(:spec_path) { Rails.root.join('doc/openapi.yaml').to_s }
   let(:definition) { OpenapiFirst.load(spec_path) }
   let(:document) { YAML.load_file(spec_path) }
+  # Path item keys that sit beside the HTTP methods but are not operations.
+  let(:non_operation_keys) { %w[parameters summary description] }
 
   before(:all) do
     system('yarn openapi:bundle --silent 2>/dev/null') if ENV['OPENAPI_REBUNDLE'] || !Rails.root.join('doc/openapi.yaml').exist?
@@ -84,7 +86,7 @@ RSpec.describe 'OpenAPI specification (doc/openapi.yaml)' do
         next if export_paths.any? { |ep| path.include?(ep) }
 
         methods.each do |method, op|
-          next if %w[parameters summary description].include?(method)
+          next if non_operation_keys.include?(method)
 
           responses = op['responses'] || {}
           success_codes = responses.keys.grep(/\A2\d\d\z/)
@@ -116,7 +118,7 @@ RSpec.describe 'OpenAPI specification (doc/openapi.yaml)' do
       routes = []
       document['paths'].each do |path, methods|
         methods.each_key do |method|
-          next if %w[parameters summary description].include?(method)
+          next if non_operation_keys.include?(method)
 
           routes << { method: method.upcase, path: path }
         end

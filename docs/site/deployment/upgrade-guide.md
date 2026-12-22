@@ -147,8 +147,8 @@ versions out of the repository rather than from this page, so these commands
 stay correct across releases:
 
 ```bash
-# Ruby — the Gemfile's `ruby` line must match .ruby-version, and `bundle
-# install` refuses to run against anything else:
+# Ruby — .ruby-version is the release Vulcan is developed and shipped on.
+# `bundle install` refuses a Ruby outside the range on the Gemfile's `ruby` line:
 #   "Your Ruby version is X, but your Gemfile specified Y"
 cat .ruby-version
 ruby -v
