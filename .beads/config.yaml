@@ -59,3 +59,6 @@ prime:
     max-memories: 37
 sync:
     remote: "git+https://github.com/mitre/vulcan.git"
+
+# This board lives on the shared Dolt server
+dolt.shared-server: true
