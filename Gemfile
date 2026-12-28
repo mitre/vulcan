@@ -143,7 +143,8 @@ group :test do
   gem 'rubocop-rspec'
   gem 'rubocop-rspec_rails'
   gem 'shoulda-matchers', '~> 8.0'
-  gem 'simplecov', require: false
+  # 1.4.0 needs Ruby 3.4; the range above starts at 3.3.
+  gem 'simplecov', '< 1.4', require: false
   gem 'test-prof', '~> 1.5'
   gem 'webmock'
 end
@@ -181,6 +182,7 @@ gem 'blueprinter-activerecord', '~> 1.3'
 gem 'oj', '~> 3.16'
 
 gem 'has_scope', '~> 0.9.0'
-gem 'pagy', '~> 43.5'
+# 43.9.0 needs Ruby 3.4; the range above starts at 3.3.
+gem 'pagy', '~> 43.5', '< 43.9'
 
 gem 'faraday', '~> 2.0'
