@@ -98,6 +98,38 @@ is the same.
   client library only; a local server comes from the distribution's own packages and most
   deployments use a separate database server.
 - **D10. Setup tool.** It builds on Vulcan's existing `vulcan` Go CLI (2026-12-20).
+- **D11. How sites get the packages.** Connected sites install from the team's Copr repository.
+  Disconnected sites have the options under "Disconnected installs" (2026-12-28). The package
+  itself is the same everywhere; no option puts a runtime inside it.
+
+## Disconnected installs
+
+Three ways to install without network access, all from the same standard packages:
+
+1. **A mirror of the repositories.** A site that already mirrors its distribution's
+   repositories also mirrors our Copr repository (`dnf reposync`) and installs with `dnf`.
+   Nothing extra is needed from us.
+2. **An archive with a collection script.** We publish one archive per release and
+   architecture: the Vulcan packages, checksums, the script and instructions. On a connected
+   machine of the same release, the script enables the Ruby stream where there is one and
+   downloads the packages that machine lacks, from the site's own repositories
+   (`dnf install --downloadonly --downloaddir=`). The offline host installs the folder with
+   `dnf install --disablerepo='*' --setopt=localpkg_gpgcheck=1 ./*.rpm`. The connected machine
+   must be a clean, minimal install: a package it already has is not collected.
+3. **A published dependency set (option, not decided; open decision 7).** The same archive with
+   the distribution's packages already in it, unmodified, laid out as a local repository so that
+   `dnf` takes only what the host lacks. NVIDIA ships CUDA this way. It would hold only packages
+   from Red Hat's UBI repositories. Those have Ruby, Bundler, libpq, nginx and the SELinux
+   tools, but not the PostgreSQL server, so a site that wants a local database gets that from
+   its own repositories. It needs a scheduled rebuild for every security update of a package in
+   it.
+
+**Copr's part.** Copr builds from source packages only, signs its repositories, and has build
+roots for EL8, EL9 and EL10 on x86_64 and aarch64. It is where our signed packages come from in
+all three options. It cannot hold Red Hat's packages, so it does not replace option 2 or 3.
+
+An RPM that installs other RPMs from a scriptlet is not an option: RPM holds its transaction
+lock while scriptlets run.
 
 ## Open decisions
 
@@ -111,6 +143,9 @@ is the same.
 4. **License and notice wording** for a package that ships its gems (D7).
 5. **EL8 after March 2027,** when Red Hat retires Ruby 3.3 there.
 6. **Which single Ruby development and the container image pin.**
+7. **Whether we publish the distribution's packages** (option 3 under "Disconnected installs").
+   The owner rules on redistribution. heimdall2 ruled against a bundle of dependency packages
+   (its D8), so the two products would differ unless that ruling changes too.
 
 ## Alternatives considered
 
@@ -186,7 +221,8 @@ Ruby and gems by hand, outside `dnf` and outside their scanners.
 
 **OUT of scope:**
 
-- Signing and publishing releases; a package repository.
+- Setting up the Copr project and publishing to it. The packages here are built so that Copr
+  can build them; the project itself is its own work.
 - Submitting to EPEL or Fedora.
 - Changes to the container image beyond what the Ruby range and npm require.
 - Debian and Ubuntu packages.
@@ -298,6 +334,8 @@ heimdall2's file of the same role before work on it starts.
 #### Phase 6: Merge readiness (blocked by Phase 5)
 
 - [ ] The deployment guide and the packaging README match the shipped behaviour.
+- [ ] The collection script gathers the packages on a connected host, and Vulcan installs from
+      that folder with the network off, on each release.
 - [ ] Review threads answered; scanner findings resolved; the branch is up to date.
 
 ### How the work is recorded across sessions
@@ -342,7 +380,16 @@ heimdall2's file of the same role before work on it starts.
   `Provides: bundled(rubygem-NAME) = VERSION`; a build from the local copies only; extensions
   compiled with `gcc` and `ruby-devel`, then stripped; gems under `%{_libdir}`; each gem's
   license file shipped with `%license`.
-- **Not verified (U):** x86_64; whether `dnf` enables a module stream by itself; everything
+- **Offline install of Red Hat's Ruby (V, 2026-12-28, UBI containers, aarch64).** Ruby, Bundler
+  and libpq were downloaded in one container and installed in another with the network off and
+  signatures required. EL8: 11 packages, 6.1 MB, Ruby 3.3.14. EL9: 14 packages, 8.6 MB, Ruby
+  4.0.10. EL10: 5 packages, 9.3 MB, Ruby 4.0.10. `dnf` accepted the module-stream packages
+  because they were named on the command line. Downloading every dependency
+  (`dnf download --resolve --alldeps`) failed at install: it brought core packages that
+  conflicted with the host's.
+- **Copr (V, its user documentation and build-root list, 2026-12-28).** Signed repositories,
+  source packages only, module streams selectable per build root.
+- **Not verified (U):** x86_64; option 3's local repository, because UBI has no `createrepo_c`; whether `dnf` enables a module stream by itself; everything
   that needs a real host.
 
 ## What to read
