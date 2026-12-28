@@ -9,9 +9,10 @@ dependencies on the **Oracle Linux 8.10 (x86_64)** VM.
 | --- | --- |
 | System tools | `bash`, `coreutils`, `curl`, `gzip`, `shadow-utils`, `sudo`, `tar` |
 | Runtime libraries | `libffi`, `libyaml`, `openssl-libs`, `readline`, `zlib`, and either `libpq` or `libpq5` |
-| PostgreSQL 18 (PGDG) | `postgresql18`, `postgresql18-server`, `postgresql18-contrib` |
+| PostgreSQL | Client, server, and contrib packages for the installed version |
 
-PostgreSQL 18 must run locally with peer authentication.
+Use the PostgreSQL version already installed on the VM. PostgreSQL 18 is preferred,
+but 16 and 17 also work. The server must run locally with peer authentication.
 
 ## Part 1 — Build on the connected machine
 
@@ -28,7 +29,7 @@ sudo dnf -y module enable rust-toolset
 sudo dnf -y --repo=ol8_baseos_latest --repo=ol8_appstream \
   --repo=ol8_codeready_builder install \
   git curl jq tar gzip xz bzip2 patch which \
-  gcc gcc-c++ make rust cargo clang pkgconf-pkg-config \
+  make cargo clang \
   openssl-devel libffi-devel libyaml-devel readline-devel zlib-devel libpq-devel
 
 set -o pipefail
@@ -144,7 +145,7 @@ sha256sum -c "$bundle.sha256" &&
 ### 2. Create the database and role
 
 If your socket directory differs, replace `/var/run/postgresql` throughout Part 2.
-Confirm the server reports `18.x` and lists `plpgsql` and `pg_trgm`.
+Confirm the server reports the expected version and lists `plpgsql` and `pg_trgm`.
 
 ```bash
 sudo -u postgres psql -X -h /var/run/postgresql -d postgres \
