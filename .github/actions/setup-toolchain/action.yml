@@ -4,8 +4,9 @@ description: >-
   against its checksums; Ruby is jdx/ruby's prebuilt, attested build), then
   installs the gem bundle and the Yarn dependencies, each from its own cache.
   The versions come from .ruby-version, .nvmrc and packageManager in
-  package.json, read through mise.toml. The repository must be checked out
-  first.
+  package.json, read through mise.toml. When the job sets MISE_ENV, Ruby comes
+  from that environment's mise.<env>.toml and mise.<env>.lock instead. The
+  repository must be checked out first.
 
 inputs:
   ruby:
