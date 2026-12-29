@@ -5468,6 +5468,7 @@ __metadata:
     popper.js: "npm:^1.16.1"
     prettier: "npm:3.9.10"
     sass: "npm:^1.85.1"
+    semver: "npm:^7.8.5"
     shiki: "npm:^4.5.0"
     v-linkify: "npm:^1.0.12"
     vite: "npm:^7.3.1"
