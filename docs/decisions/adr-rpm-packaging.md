@@ -19,8 +19,11 @@ mode, and patch from mirrored Red Hat repositories.
 
 heimdall2 is doing the same job for a Node.js application. Its ADR-011 set the design, and its
 draft package (`packaging/rpm/draft` in heimdall2: a spec, a service unit, a launcher, a database
-helper and a sysusers file) is that design written down. This ADR applies the same design to
-Vulcan. It records only what Rails makes different and what was checked for Vulcan.
+helper and a sysusers file) is that design written down. The draft is modelled on Fedora's
+`grafana` spec, a Go and Node.js application, so it does not show how to package a Ruby one. Red
+Hat's own `pcs` package does: it is a Ruby web service that ships its own gems and runs on the
+release's Ruby. This ADR takes the Ruby parts from `pcs` and the parts the two products share from
+heimdall2's draft.
 
 Forces:
 
@@ -39,8 +42,9 @@ Forces:
 
 ## Decision
 
-Build the package to the Fedora packaging standard, as a port of heimdall2's draft package.
-Direction set by Aaron Lippold on 2026-12-22.
+Build the package to the Fedora packaging standard. Red Hat's `pcs` spec is the reference for
+everything Ruby; heimdall2's draft package is the reference for what the two products share.
+Direction set by Aaron Lippold on 2026-12-22, reference corrected on 2026-12-29.
 
 1. **Runtimes come from the distribution.** Ruby by a `Requires` on the release's Ruby;
    PostgreSQL and the reverse proxy as distribution packages, weak dependencies so that an
@@ -59,9 +63,14 @@ Direction set by Aaron Lippold on 2026-12-22.
 5. **Ordinary packaging hygiene:** configuration under `/etc` as `%config(noreplace)`, nothing
    marked `%config` under `/usr`, a real `%check`, and `rpmlint` on the spec and the built
    packages with every waiver justified in `.rpmlintrc`.
-6. **The model is heimdall2's draft package,** file for file: `vulcan.spec`, `vulcan.service`,
-   `vulcan.sh` (the launcher), `vulcan-db-setup.sh` and `vulcan.sysusers` in `packaging/rpm`,
-   with one definition of the Ruby interpreter path where the draft has one for Node.js.
+6. **Two references, each for its own part.**
+   - **Red Hat's `pcs` spec, for everything Ruby:** how the package requires Ruby, bundles and
+     declares the gems, builds them offline and ships their licenses.
+   - **heimdall2's draft, for the shared parts:** the files `vulcan.spec`, `vulcan.service`,
+     `vulcan.sh` (the launcher), `vulcan-db-setup.sh` and `vulcan.sysusers` in `packaging/rpm`,
+     the one definition of the interpreter path, the vendor tarball and the `-selinux`
+     subpackage.
+
    Vulcan has no earlier package, so the files go straight into `packaging/rpm`; heimdall2
    keeps a `draft` folder only because it is replacing one.
 7. **The repository moves from Yarn 4 to npm** (D4), so the build uses the package manager
@@ -234,8 +243,9 @@ Carried over from heimdall2 ADR-011, where the owner ruled them:
 - **Use what RPM and the distribution provide.** A macro before a hand-written scriptlet; a
   distribution package before a download; `postgresql-setup`, `semanage` and `firewall-cmd`
   before a reimplementation.
-- **Port before inventing.** Before writing a packaging file, read heimdall2's file of the same
-  role and the guideline that governs it. A departure from either is the first thing reported.
+- **Port before inventing.** Before writing a packaging file, read its reference (the `pcs` spec
+  for the Ruby parts, heimdall2's file of the same role for the shared parts) and the guideline
+  that governs it. A departure from either is the first thing reported.
 - **Standard tools before custom tests.** A check that `rpmlint`, `rpminspect` or a tmt plan
   already makes is that tool's configuration, not a script of ours.
 - **Test strategy per layer.** Application: RSpec, the full suite once per card. Spec:
@@ -258,8 +268,8 @@ Carried over from heimdall2 ADR-011, where the owner ruled them:
 
 ### Phases
 
-The cards are on epic `v2-lqu0`. Each card is re-read against the code, this ADR and
-heimdall2's file of the same role before work on it starts.
+The cards are on epic `v2-lqu0`. Each card is re-read against the code, this ADR and its
+reference (Decision 6) before work on it starts.
 
 #### Phase 0: Agree and record (no code)
 
@@ -283,8 +293,7 @@ heimdall2's file of the same role before work on it starts.
 
 - Create: `packaging/rpm/scripts/create-vendor-bundle.sh`
 - Create: `packaging/rpm/vulcan.spec`, `packaging/rpm/vulcan.service`, `packaging/rpm/vulcan.sh`,
-  `packaging/rpm/vulcan-db-setup.sh`, `packaging/rpm/vulcan.sysusers` (ported from heimdall2's
-  draft)
+  `packaging/rpm/vulcan-db-setup.sh`, `packaging/rpm/vulcan.sysusers` (references: Decision 6)
 - Create: `packaging/rpm/Makefile`, `packaging/rpm/LAYOUT.md`, `packaging/rpm/REFERENCES.md`
 - Test: a container build script under `packaging/rpm/tests`
 
@@ -394,9 +403,10 @@ heimdall2's file of the same role before work on it starts.
 
 ## What to read
 
-- heimdall2: `packaging/rpm/draft` (the spec, unit, launcher, database helper and sysusers
-  file this package is ported from), `packaging/rpm/LAYOUT.md`, `packaging/rpm/REFERENCES.md`
-  and ADR-011.
+- Red Hat's `pcs` spec, the reference for everything Ruby:
+  <https://gitlab.com/redhat/centos-stream/rpms/pcs/-/blob/c9s/pcs.spec>.
+- heimdall2, for the shared parts: `packaging/rpm/draft` (the spec, unit, launcher, database
+  helper and sysusers file), `packaging/rpm/LAYOUT.md`, `packaging/rpm/REFERENCES.md` and ADR-011.
 - [Fedora Packaging Guidelines](https://docs.fedoraproject.org/en-US/packaging-guidelines/):
   bundling, build-time network access, configuration files, rpmlint, test suites.
 - [Scriptlets](https://docs.fedoraproject.org/en-US/packaging-guidelines/Scriptlets/),
@@ -404,8 +414,6 @@ heimdall2's file of the same role before work on it starts.
   [Systemd](https://docs.fedoraproject.org/en-US/packaging-guidelines/Systemd/).
 - [Ruby Packaging Guidelines](https://docs.fedoraproject.org/en-US/packaging-guidelines/Ruby/),
   the "Applications" section.
-- Red Hat's `pcs` spec, the model for bundled gems:
-  <https://gitlab.com/redhat/centos-stream/rpms/pcs/-/blob/c9s/pcs.spec>.
 - [SELinux Independent Policy](https://fedoraproject.org/wiki/SELinux/IndependentPolicy).
 - [EPEL packaging](https://docs.fedoraproject.org/en-US/epel/epel-packaging/).
 - [RHEL Application Streams Life Cycle](https://access.redhat.com/support/policy/updates/rhel-app-streams-life-cycle).
