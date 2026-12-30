@@ -1,6 +1,6 @@
 # ADR: npm as Vulcan's JavaScript Package Manager
 
-**Status:** Proposed
+**Status:** Accepted (2026-12-29)
 **Date:** 2026-12-29
 **Deciders:** Aaron Lippold (npm, 2026-12-20; confirmed against pnpm, 2026-12-29)
 **Branch:** `chore/npm-move`, from `master`; one pull request
@@ -226,7 +226,7 @@ upgrades; any version change not listed above.
 
 * [ ] The full RSpec and Vitest suites, the documentation site's browser tests and both image targets pass.
 * [ ] The application is signed in to and used in a browser.
-* [ ] This ADR says what was built, and its status is Accepted.
+* [ ] A dated note in this ADR says what was built and what differs from it.
 
 **After the merge:** watch the first Heroku deployment. Then `feat/rpm-packaging` takes `master` in and
 updates the comments in `mise.ruby33.toml` and `mise.ruby40.toml`.
