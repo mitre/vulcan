@@ -264,24 +264,26 @@ RSpec.describe 'Toolchain version consistency' do
     end
   end
 
-  # The image still installs with Yarn.
-  describe 'Yarn in the image' do
-    # Yarn reads every YARN_* environment variable as a setting and refuses to
-    # run on one it does not know, and build arguments reach the environment of
-    # every RUN in their stage and the stages built from it.
-    it 'declares no build argument Yarn would read as a setting' do
-      expect(Rails.root.join('Dockerfile').read.scan(/^ARG (YARN_\w*)/).flatten).to be_empty
+  describe 'npm in the image' do
+    # Node's archive, whose checksum the image verifies, brings npm.
+    it 'comes with Node, not from a download of its own' do
+      expect(dockerfile.scan(%r{https://[^\s"]*(?:yarnpkg|pnpm|npmjs)[^\s"]*})).to be_empty
+      expect(dockerfile[/^\s*[^#\n]*\b(?:corepack|npm (?:install|i) -g)\b/]).to be_nil
     end
 
-    it 'is not fetched unverified through corepack' do
-      expect(dockerfile).not_to match(/^\s*[^#\n]*\bcorepack\b/)
+    it 'installs from the lockfile without changing it, as CI does' do
+      compose = Rails.root.join('docker-compose.dev.yml').read
+      { 'Dockerfile' => dockerfile, 'docker-compose.dev.yml' => compose }.each do |name, content|
+        installs = content.lines.grep_v(/^\s*#/).join.scan(/\bnpm (?:ci|clean-install|install|i|add|update)\b[^;&\n\\]*/).map(&:strip)
+        expect(installs).not_to be_empty, name
+        expect(installs).to all(eq('npm ci --strict-allow-scripts')), "#{name}: #{installs.inspect}"
+      end
     end
 
-    it 'installs dependencies from the lockfile without changing it, as CI does' do
-      installs = dockerfile.scan(/^[^#\n]*\byarn install\b.*$/)
-      expect(installs).not_to be_empty
-      expect(installs).to all(include('--immutable'))
-      expect(dockerfile).not_to include('--frozen-lockfile')
+    # Rails would run `npm install` again before the asset build, and that one
+    # may change the lockfile.
+    it 'does not let asset precompilation install the packages again' do
+      expect(dockerfile[/^.*rails assets:precompile/]).to include('SKIP_YARN_INSTALL=1')
     end
   end
 end

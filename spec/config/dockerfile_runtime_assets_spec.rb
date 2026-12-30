@@ -35,6 +35,11 @@ RSpec.describe 'Production image prune' do
      'docs/site', 'node_modules']
   end
 
+  let(:build_only_files) do
+    ['package.json', 'package-lock.json', '.npmrc', 'esbuild.config.js',
+     'docs/package.json', 'docs/package-lock.json', 'docs/.npmrc']
+  end
+
   let(:prune_command) { repo_relative_prune(build_cleanup_run_block) }
 
   it 'keeps the content the application serves at runtime' do
@@ -52,6 +57,26 @@ RSpec.describe 'Production image prune' do
         expect(Dir.exist?(File.join(dir, path))).to be(false)
       end
     end
+  end
+
+  it 'removes the package manifests and settings that only the build reads' do
+    in_pruned_scratch_tree do |dir|
+      left = build_only_files.select { |path| File.exist?(File.join(dir, path)) }
+      expect(left).to be_empty
+    end
+  end
+
+  # HOME is /rails in the image, so npm's download cache would be written into
+  # the application and shipped with it. The documentation build installs its
+  # own packages during asset precompilation, so that step needs the mount too.
+  it 'keeps the npm cache out of every layer' do
+    cache = Rails.root.join('Dockerfile').read[/^ENV NPM_CONFIG_CACHE="([^"]+)"$/, 1]
+    expect(cache).to be_present
+    expect(cache).not_to start_with('/rails')
+
+    installing = run_blocks.grep(/\bnpm ci\b|assets:precompile/)
+    expect(installing.size).to eq(3)
+    expect(installing).to all(include("--mount=type=cache,target=#{cache},uid=1000"))
   end
 
   def in_pruned_scratch_tree
@@ -79,6 +104,8 @@ RSpec.describe 'Production image prune' do
       FileUtils.mkdir_p(File.join(dir, path))
       File.write(File.join(dir, path, 'placeholder'), 'x')
     end
+
+    build_only_files.each { |path| File.write(File.join(dir, path), 'x') }
   end
 
   # The repo-relative portion of the build stage's cleanup. Commands later in
@@ -93,19 +120,17 @@ RSpec.describe 'Production image prune' do
     segment[start..].strip.sub(/&&\s*\z/, '')
   end
 
-  # The RUN instruction that prunes the tree after precompiling assets, with its
-  # line continuations joined into one shell command.
+  # The RUN instruction that prunes the tree after precompiling assets.
   def build_cleanup_run_block
+    run_blocks.find { |block| block.include?('assets:precompile') } ||
+      raise('No asset-precompiling RUN instruction found in the Dockerfile')
+  end
+
+  # Every RUN instruction, with its line continuations joined into one line.
+  def run_blocks
     lines = Rails.root.join('Dockerfile').read.lines.map(&:chomp)
-
-    lines.each_index do |index|
-      next unless lines[index].start_with?('RUN ')
-
-      block = join_continuations(lines, index)
-      return block if block.include?('assets:precompile')
-    end
-
-    raise 'No asset-precompiling RUN instruction found in the Dockerfile'
+    lines.each_index.select { |index| lines[index].start_with?('RUN ') }
+         .map { |index| join_continuations(lines, index) }
   end
 
   def join_continuations(lines, index)

@@ -82,7 +82,6 @@
 /.safety-net.json
 /.slugignore
 /.sonarcloud.properties
-/.yarn
 /app.json
 /cliff.toml
 /issues.jsonl
