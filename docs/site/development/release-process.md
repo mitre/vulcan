@@ -24,7 +24,7 @@ No workflow has a `push: tags:` trigger. `git push origin v2.5.0` fires zero wor
 ### What is **not** automated
 
 - Choosing the version.
-- Editing any version file. No bot touches `VERSION`, `package.json`, the docs, or `CHANGELOG.md`.
+- Editing any version file. No bot touches `VERSION`, `package.json`, `package-lock.json`, the docs, or `CHANGELOG.md`.
 - Writing `CHANGELOG.md` entries or the release-notes page. Both are hand-authored prose. No workflow invokes git-cliff; `cliff.toml` is a local drafting aid only (see [Drafting the changelog](#drafting-the-changelog)).
 - Creating the GitHub Release or its body text.
 - Merging the Iron Bank merge request. A human on the repo1 side does that.
@@ -117,11 +117,11 @@ git checkout -b release/v2.5.0
 
 ### 3. Bump the version files
 
-`VERSION` is the single source of truth. Edit it, then sync the derived file:
+`VERSION` is the single source of truth. Edit it, then sync the derived files:
 
 ```bash
 echo "v2.5.0" > VERSION
-bundle exec rake version:sync          # rewrites package.json
+bundle exec rake version:sync          # rewrites package.json and package-lock.json
 ```
 
 `lib/vulcan/version.rb` reads `VERSION` at load time and strips the `v` prefix, so `Vulcan::VERSION == "2.5.0"`. **It needs no edit.**
@@ -180,7 +180,7 @@ Treat the output as raw material. Bare commit subjects are not release notes; re
 ### 6. Open the bump PR and merge it
 
 ```bash
-git add VERSION package.json CHANGELOG.md \
+git add VERSION package.json package-lock.json CHANGELOG.md \
         docs/site/index.md \
         docs/site/release-notes/index.md \
         docs/site/release-notes/v2.5.0.md \
@@ -362,7 +362,7 @@ bundle exec rake version:sync
 # ... edit the four docs surfaces, CHANGELOG.md, and
 # ... create docs/site/release-notes/v2.5.1.md
 
-git add VERSION package.json CHANGELOG.md docs/
+git add VERSION package.json package-lock.json CHANGELOG.md docs/
 git commit -s -m "chore: bump version to v2.5.1"
 git push origin hotfix/v2.5.1
 ```
@@ -375,6 +375,7 @@ Open the PR, merge to `master`, wait for green CI, then publish the release as i
 |------|-------------------|-------------|
 | `VERSION` | **You edit it.** Single source of truth, `v`-prefixed. | — |
 | `package.json` | `bundle exec rake version:sync` | `version_spec.rb` |
+| `package-lock.json` | `bundle exec rake version:sync` | `version_spec.rb` |
 | `lib/vulcan/version.rb` | Reads `VERSION` at load, strips the `v`. No edit needed. | `version_spec.rb` |
 | `CHANGELOG.md` | **You write it.** | Not enforced — check it yourself |
 | `docs/site/index.md` | **You edit it.** | `docs_version_consistency_spec.rb` |

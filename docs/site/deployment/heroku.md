@@ -44,7 +44,7 @@ heroku config:set VULCAN_APP_URL=https://your-vulcan-app.herokuapp.com
    heroku buildpacks:add https://github.com/gaffneyc/heroku-buildpack-jemalloc.git
    heroku buildpacks:add heroku/ruby
    ```
-   The Node.js buildpack takes the Node.js release line from `engines.node` in `package.json` and installs the Yarn release `packageManager` names; the Ruby buildpack installs the Ruby version recorded in `Gemfile.lock`.
+   The Node.js buildpack takes the Node.js release line from `engines.node` in `package.json`, and installs the packages with npm because the lockfile it finds is `package-lock.json`. npm comes with Node.js; the Ruby buildpack installs the Ruby version recorded in `Gemfile.lock`.
 
 4. **Deploy the application**:
 ```bash

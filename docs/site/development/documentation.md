@@ -17,15 +17,20 @@ The documentation has its own `package.json` in `docs/` — separate from the Ra
 - **Rails app**: Vue 2.7 + Bootstrap 4 (in root `package.json`)
 - **Documentation**: VitePress with Vue 3 (in `docs/package.json`)
 
-The root `package.json` scripts (`yarn docs:dev`, etc.) handle this transparently — they auto-install docs dependencies before running VitePress. You never need to `cd docs` manually.
+The root `package.json` scripts (`npm run docs:dev`, etc.) handle this transparently — they install the docs dependencies with `npm ci` before running VitePress. You never need to `cd docs` manually.
 
 ## Commands (from project root)
 
 ```bash
-yarn docs:dev      # Start dev server at http://localhost:5173/vulcan/
-yarn docs:build    # Build static site to docs/.vitepress/dist/
-yarn docs:preview  # Preview the production build locally
+npm run openapi:docs  # First time, and after a spec change: generate the API reference data
+npm run docs:dev      # Start dev server at http://localhost:5173/vulcan/
+npm run docs:build    # Build static site to docs/.vitepress/dist/
+npm run docs:preview  # Preview the production build locally
 ```
+
+These build a standalone site. The copy the application serves at `/docs` has another base path and
+is built with `bundle exec rails docs:build`. Both write to `docs/.vitepress/dist/`, so run the Rails
+command again before you open `/docs` in the application or run the full RSpec suite.
 
 ## Directory Structure
 
@@ -39,7 +44,7 @@ docs/
 │   ├── config.mjs       # Sidebar, nav, VitePress settings (srcDir: 'site')
 │   └── theme/           # Custom theme (Mermaid, styles)
 ├── package.json         # Docs-specific dependencies (Vue 3)
-├── yarn.lock            # Dependency lock file
+├── package-lock.json    # Dependency lock file
 ├── site/                # THE PUBLISHED SITE ROOT — every page lives here
 │   ├── index.md         # Homepage
 │   ├── about.md         # About page
@@ -139,7 +144,7 @@ under the site root.
 Always build before committing doc changes:
 
 ```bash
-yarn docs:build
+npm run docs:build
 ```
 
 If the build fails, check for:
@@ -186,13 +191,10 @@ VitePress auto-increments:
 ### Module Not Found
 
 ```bash
-yarn docs:build    # Auto-installs deps before building
+npm run docs:build    # Installs the docs dependencies again before building
 ```
 
-If that fails, manually reinstall:
-```bash
-cd docs && rm -rf node_modules && yarn install && cd ..
-```
+If the missing module is `openapi.json`, generate it with `npm run openapi:docs`.
 
 ### Internal Docs and the Build
 

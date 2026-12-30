@@ -15,16 +15,16 @@ Both are driven by the same OpenAPI 3.2 spec at `doc/openapi/`.
 
 | Command | Output | Purpose |
 |---------|--------|---------|
-| `yarn openapi:bundle` | `doc/openapi.yaml` | Bundle multi-file YAML for the app's `/openapi.yaml` endpoint |
-| `yarn openapi:lint` | stdout | Validate spec (broken $refs, unused schemas) |
-| `yarn openapi:docs` | `docs/site/data/openapi.json` + `docs/site/public/api/openapi.{json,yaml}` | Bundle as JSON for the reference pages and place the downloadable copies the site links |
+| `npm run openapi:bundle` | `doc/openapi.yaml` | Bundle multi-file YAML for the app's `/openapi.yaml` endpoint |
+| `npm run openapi:lint` | stdout | Validate spec (broken $refs, unused schemas) |
+| `npm run openapi:docs` | `docs/site/data/openapi.json` + `docs/site/public/api/openapi.{json,yaml}` | Bundle as JSON for the reference pages and place the downloadable copies the site links |
 
 ## Updating the Spec
 
 After editing any file in `doc/openapi/`:
 
 ```bash
-yarn openapi:bundle && yarn openapi:lint
+npm run openapi:bundle && npm run openapi:lint
 git add doc/openapi.yaml
 ```
 
@@ -42,11 +42,11 @@ Personal Access Token — the same credential a scripted consumer uses.
 To preview locally:
 
 ```bash
-yarn openapi:docs         # Generate docs/site/data/openapi.json + downloadable copies
-cd docs && yarn dev       # Preview at localhost:5173
+npm run openapi:docs      # Generate docs/site/data/openapi.json + downloadable copies
+npm run docs:dev          # Preview at http://localhost:5173/vulcan/
 ```
 
-In CI, the `docs.yml` workflow runs `yarn openapi:docs` automatically when spec files
+In CI, the `docs.yml` workflow runs `npm run openapi:docs` automatically when spec files
 change. The generated files are gitignored — built fresh on every deploy.
 
 ## Machine-Readable Spec

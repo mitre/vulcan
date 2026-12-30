@@ -67,20 +67,20 @@ VULCAN_ADMIN_EMAIL=newadmin@example.com bundle exec rails db:prepare
 ### "Module not found" or blank page after update
 
 ```bash
-yarn install
-yarn build
+npm ci
+npm run build
 # If using dev server:
 foreman start -f Procfile.dev
 ```
 
 ### esbuild watch not picking up changes
 
-HAML template changes require a server restart. Vue component changes should be picked up by `yarn build:watch`. If not:
+HAML template changes require a server restart. Vue component changes should be picked up by `npm run build:watch`. If not:
 
 ```bash
 # Kill any stale watch processes
 pkill -f esbuild
-yarn build:watch
+npm run build:watch
 ```
 
 ## Docker

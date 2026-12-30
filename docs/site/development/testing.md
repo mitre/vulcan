@@ -29,7 +29,7 @@ bundle exec rspec spec/models/user_spec.rb
 bundle exec rspec spec/models/user_spec.rb:42
 
 # Run frontend tests
-yarn test:unit
+npm run test:unit
 
 # Run tests with coverage
 COVERAGE=true rake spec:parallel
@@ -40,6 +40,11 @@ bundle exec rspec --only-failures
 # Run tests matching pattern
 bundle exec rspec -e "should validate presence"
 ```
+
+> **Build the documentation site first.** The full suite reads the copy of the documentation that the
+> application serves, and fails without it: `bundle exec rails docs:build`. `bin/setup` does this for a
+> new checkout. `npm run docs:build` is not a replacement: it builds a standalone site for another
+> address, in the same folder.
 
 > **Why 8 processors?** On 10-core machines, running 10 parallel rspec processes
 > plus PostgreSQL causes CPU contention that produces flaky failures. The
@@ -740,9 +745,15 @@ jobs:
     steps:
       - uses: actions/checkout@v3
       
-      # Ruby, Node.js and Yarn at the versions in mise.lock, then the gem
-      # bundle and the Yarn dependencies
+      # Ruby and Node.js at the versions in mise.lock, then the gem bundle
+      # and the npm packages
       - uses: ./.github/actions/setup-toolchain
+
+      # The specs read both: the compiled assets and the built documentation site
+      - name: Build the assets and the documentation site
+        run: |
+          npm run build
+          bundle exec rails docs:build
       
       - name: Setup database
         env:
@@ -854,7 +865,7 @@ end
 
 ### PostCSS plugin deprecation (`postcss.plugin was deprecated`)
 
-During `yarn build`, you will see warnings like:
+During `npm run build`, you will see warnings like:
 
 ```
 trim: postcss.plugin was deprecated. Migration guide:

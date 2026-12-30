@@ -25,7 +25,7 @@ When upgrading between versions:
 
 1. **Read the release notes** for your target version
 2. **Run database migrations**: `bundle exec rails db:migrate`
-3. **Rebuild assets**: `yarn install && yarn build`
-4. **Run tests**: `bundle exec parallel_rspec spec/ && yarn test:unit`
+3. **Rebuild assets and the documentation site**: `npm ci && npm run build && bundle exec rails docs:build`
+4. **Run tests**: `bin/parallel_rspec spec/ && npm run test:unit`
 
 For Docker deployments, pull the new image and restart. Migrations run automatically via `db:prepare` in the entrypoint.

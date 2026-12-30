@@ -6,7 +6,7 @@ This guide walks through setting up a local Vulcan development environment.
 
 ### Required Software
 
-- **[mise](https://mise.jdx.dev)**, which installs the Ruby, Node.js and Yarn versions the project pins
+- **[mise](https://mise.jdx.dev)**, which installs the Ruby and Node.js versions the project pins; npm comes with Node.js
 - **PostgreSQL 18** database server
 - **Git** version control
 
@@ -19,6 +19,9 @@ This guide walks through setting up a local Vulcan development environment.
 
 ## Quick Start
 
+After step 1 and `mise trust && mise install`, `bin/setup --skip-server` does the rest of steps 2 and 3
+for you, with PostgreSQL in Docker. The steps below do the same by hand.
+
 ### 1. Clone Repository
 
 ```bash
@@ -30,7 +33,7 @@ cd vulcan
 
 #### Toolchain
 ```bash
-# Installs Ruby, Node.js and Yarn at the versions in mise.lock
+# Installs Ruby and Node.js at the versions in mise.lock
 mise trust
 mise install
 ```
@@ -46,8 +49,18 @@ bundle install
 
 #### JavaScript Dependencies
 ```bash
-yarn install
+npm ci
+npm run build
 ```
+
+#### Documentation Site
+```bash
+# The copy the application serves at /docs
+bundle exec rails docs:build
+```
+
+The full RSpec suite reads this copy and fails without it. `npm run docs:build` is not a replacement: it
+builds a standalone site for another address.
 
 ### 3. Database Setup
 
@@ -116,7 +129,7 @@ foreman start -f Procfile.dev
 rails server
 
 # Terminal 2: JavaScript bundler
-yarn build:watch
+npm run build:watch
 ```
 
 Visit http://localhost:3000
@@ -131,7 +144,7 @@ mise reads each version from the file its ecosystem already uses and records the
 |------|----------------|---------|
 | Ruby | `.ruby-version` (the Gemfile's `ruby` line must match) | mise |
 | Node.js | `.nvmrc` (release line, e.g. `24`) | mise; Heroku reads `engines.node` in `package.json` |
-| Yarn | `packageManager` in `package.json` | mise, Yarn |
+| npm | None of its own: it comes with Node.js | — |
 
 `mise install` and `mise exec` keep `mise.lock` up to date (`lockfile = true` in `mise.toml`); commit it with the version change. CI installs with `mise install --locked`, so a version missing from the lock fails the build.
 
@@ -139,11 +152,38 @@ By default mise installs a prebuilt Ruby that carries its own OpenSSL. To compil
 
 #### Changing a version
 
-1. Edit the version source above (`.ruby-version` and the Gemfile's `ruby` line, `.nvmrc`, or `packageManager`). For a newer Node.js release on the same line, run `mise lock --bump node`.
+1. Edit the version source above (`.ruby-version` and the Gemfile's `ruby` line, or `.nvmrc`). For a newer Node.js release on the same line, run `mise lock --bump node`.
 2. Run `mise install`, which updates `mise.lock`.
-3. Update the matching build arguments in `Dockerfile` (`RUBY_VERSION`/`RUBY_SHA256`, `NODE_VERSION`/`NODE_SHA256_*`, `YARNPKG_VERSION`/`YARNPKG_SHA256`) and `docker-bake.hcl`, copying the checksums from `mise.lock`. The image compiles Ruby itself so that it links the base image's OpenSSL.
+3. Update the matching build arguments in `Dockerfile` (`RUBY_VERSION`/`RUBY_SHA256`, `NODE_VERSION`/`NODE_SHA256_*`) and `docker-bake.hcl`, copying the checksums from `mise.lock`. The image compiles Ruby itself so that it links the base image's OpenSSL.
 
 `spec/config/toolchain_version_consistency_spec.rb` fails until every pin matches `mise.lock`.
+
+### JavaScript Packages
+
+The application (repository root) and the documentation site (`docs/`) are separate npm packages, each
+with its own `package.json` and `package-lock.json`.
+
+- **Install** with `npm ci`. It installs exactly what the lockfile says and never changes it.
+- **Add or update a package** with `npm install <package>` in the folder it belongs to, and commit both
+  `package.json` and `package-lock.json`. What a build needs goes in `dependencies`; tools for
+  development, tests and linting go in `devDependencies`.
+- **Install scripts are off**, except for `vue-demi`. When a new package has one, CI stops with
+  `ESTRICTALLOWSCRIPTS` until `allowScripts` in `package.json` says `true` or `false` for it.
+
+#### Moving an existing checkout to npm
+
+In a checkout from before the change to npm, install again:
+
+```bash
+mise install
+npm ci
+npm run build
+bundle exec rails docs:build
+```
+
+You do not need to clean up first: `npm ci` [removes an existing `node_modules`](https://docs.npmjs.com/cli/v11/commands/npm-ci/)
+before it installs, and `docs:build` runs it for the documentation site. If an install still fails, remove
+the `node_modules` and `docs/node_modules` folders and run the commands again.
 
 ### Database Configuration
 
@@ -259,25 +299,23 @@ bundle exec rubocop --autocorrect-all
 
 #### JavaScript Style
 ```bash
-# Run ESLint
-yarn lint
+# Run ESLint and fix what can be fixed
+npm run lint
 
-# Auto-fix issues
-yarn lint --fix
-
-# CI mode (fails on warnings)
-yarn lint:ci
+# Check only, as CI does (fails on warnings)
+npm run lint:ci
 ```
 
 ### Testing
 
 #### Run All Tests
 ```bash
-# Ruby tests (use parallel_rspec for full suite — 3-4x faster)
+# Ruby tests (use parallel_rspec for full suite — 3-4x faster).
+# Needs the documentation site: bundle exec rails docs:build
 bin/parallel_rspec spec/
 
 # JavaScript tests
-yarn test:unit
+npm run test:unit
 
 # Specific test file
 bundle exec rspec spec/models/user_spec.rb
@@ -321,7 +359,7 @@ rails assets:precompile
 rails assets:clean
 
 # Watch for changes
-yarn build:watch
+npm run build:watch
 ```
 
 ## IDE Configuration
@@ -386,14 +424,12 @@ rails db:drop db:create db:migrate
 ```bash
 # Clear cache
 rails tmp:clear
-yarn cache clean
 
-# Reinstall dependencies
-rm -rf node_modules
-yarn install --immutable
+# Reinstall dependencies (npm ci deletes node_modules first)
+npm ci
 
 # Rebuild
-yarn build
+npm run build
 ```
 
 ### Port Already in Use
@@ -550,7 +586,8 @@ bundle exec bundler-audit check --update
 bundle exec brakeman
 
 # JavaScript audit
-yarn npm audit --all --recursive
+npm audit
+npm --prefix docs audit
 ```
 
 ## Useful Commands

@@ -124,23 +124,23 @@ carry a leading `v`:
 
 ```bash
 git fetch --tags origin
-git checkout "v${VULCAN_VERSION}"     # e.g. VULCAN_VERSION=2.4.2
+git checkout "v${VULCAN_VERSION}"     # e.g. VULCAN_VERSION=2.5.0
 bundle install
-mise install node yarn                # Node.js and Yarn at the versions in mise.lock
-yarn install --immutable && yarn build
+mise install node                     # Node.js at the version in mise.lock; npm comes with it
+npm ci && npm run build
 bundle exec rake upgrade:preflight    # Review what will change
 bundle exec rake upgrade:fix          # Apply infrastructure fixes
 bundle exec rake db:prepare           # Run migrations
 bundle exec rake upgrade:verify       # Confirm success
 ```
 
-This sequence assumes your Ruby, Bundler and Yarn already match what the
+This sequence assumes your Ruby, Bundler and Node.js already match what the
 release pins. **Check that first** — see the version-specific section for the
 release you are moving to, and the toolchain note below.
 
 #### Toolchain prerequisites (bare metal)
 
-`bundle install` and `yarn install` both fail outright when the host toolchain
+`bundle install` and `npm ci` both fail outright when the host toolchain
 is older than the release pins, and the failure messages do not say to
 reinstall anything. Check all three before the steps above. Read the pinned
 versions out of the repository rather than from this page, so these commands
@@ -161,13 +161,12 @@ bundler --version
 # If they differ: gem install bundler -v <that version>
 # A major-version difference matters; Bundler 2 cannot read a Bundler 4 lock.
 
-# Yarn — the pinned package manager:
-grep packageManager package.json
-yarn --version
-# Install the matching release (Corepack: `corepack enable && corepack
-# install`). The install flag differs by major version: Yarn 1 takes
-# `--frozen-lockfile`, Yarn 2+ takes `--immutable`. `yarn install` with no
-# flag works on both.
+# Node.js — the release line in .nvmrc. npm comes with Node.js, and `npm ci`
+# refuses another release line:
+#   "npm error code EBADENGINE"
+cat .nvmrc
+node -v
+# If they differ: mise install node
 ```
 
 ### Local Development
@@ -263,15 +262,16 @@ bin/setup                        ← Same sequence for local dev
 
 ### Toolchain (bare metal only)
 
-This release moves its pinned Ruby, Bundler and Yarn versions. Docker
-deployments get all three inside the image and need to do nothing. On bare
+This release moves its pinned Ruby and Bundler versions, and installs its
+JavaScript packages with npm, which comes with Node.js. Docker deployments get
+all of this inside the image and need to do nothing. On bare
 metal, run the three checks under
 [Toolchain prerequisites](#toolchain-prerequisites-bare-metal) **before**
 `bundle install`, in this order:
 
 1. Install the Ruby in `.ruby-version` and make it the active one
 2. `gem install bundler -v <the version under "BUNDLED WITH" in Gemfile.lock>`
-3. Install the Yarn in `package.json`'s `packageManager`
+3. `mise install node`, then `npm ci`, which replaces the old `node_modules`
 
 Skipping step 1 stops the upgrade at its first command with
 `Your Ruby version is ..., but your Gemfile specified ...`, and the earlier

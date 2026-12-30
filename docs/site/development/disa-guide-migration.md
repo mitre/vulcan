@@ -69,10 +69,10 @@ If DISA changed a field rule, the export code in `app/services/export/modes/vend
 
 ```bash
 # Preview the documentation site
-yarn openapi:docs
-cd docs && yarn dev
+npm run openapi:docs
+npm run docs:dev
 # Open /disa-process/vendor-stig-process-guide
 
 # Build check: fails on a dead link
-cd docs && yarn build
+npm run docs:build
 ```

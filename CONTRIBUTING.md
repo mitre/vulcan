@@ -72,16 +72,15 @@ Please include:
 
 ### Development Setup
 
-1. **Install dependencies**:
+1. **Install Ruby and Node.js** with [mise](https://mise.jdx.dev), at the versions the project pins:
    ```bash
-   bundle install
-   yarn install
+   mise trust && mise install
    ```
 
-2. **Setup database**:
+2. **Set up the project**. This installs the gems and the npm packages, builds the assets and the
+   documentation site, and creates the database with sample data:
    ```bash
-   bin/setup
-   rails db:seed
+   bin/setup --skip-server
    ```
 
 3. **Start development server**:
@@ -93,7 +92,7 @@ Please include:
 
 1. **Follow the coding standards**:
    - Ruby: Follow RuboCop rules (run `bundle exec rubocop`)
-   - JavaScript: Follow ESLint rules (run `yarn lint`)
+   - JavaScript: Follow ESLint rules (run `npm run lint`)
    - Vue: Follow Vue style guide
    - Write clear, self-documenting code
    - Add comments for complex logic
@@ -199,11 +198,11 @@ Key conventions:
 We use ESLint and Prettier:
 
 ```bash
-# Check and fix JavaScript
-yarn lint
+# Check, and fix what can be fixed
+npm run lint
 
-# Lint code
-yarn lint
+# Check only, as CI does
+npm run lint:ci
 ```
 
 Key conventions:

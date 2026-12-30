@@ -39,7 +39,7 @@ sudo yum install -y git curl wget postgresql-devel \
   libtool bison nginx
 ```
 
-Node.js and Yarn are installed with [mise](https://mise.jdx.dev) from the application checkout, at the versions the project pins (step 3 of the application setup).
+Node.js is installed with [mise](https://mise.jdx.dev) from the application checkout, at the version the project pins (step 3 of the application setup). npm comes with it.
 
 ## Ruby Installation
 
@@ -162,16 +162,15 @@ bundle config set --local deployment 'true'
 bundle config set --local without 'development test'
 bundle install
 
-# Install Node.js and Yarn at the versions in mise.lock, then the
-# JavaScript dependencies (asset compilation needs devDependencies)
-mise trust && mise install node yarn
-yarn install --immutable
+# Install Node.js at the version in mise.lock, then the npm packages
+mise trust && mise install node
+npm ci
 ```
 
-::: warning
-Do **not** use `yarn install --production`. esbuild, sass and the Vue loaders are
-`devDependencies`, and `assets:precompile` invokes `yarn build` through jsbundling-rails — a
-production-only install makes the asset build fail.
+::: tip
+`assets:precompile` builds the assets and the documentation site on this host, so the tools for both,
+such as esbuild, sass and VitePress, are regular `dependencies`. The build therefore also works when
+`NODE_ENV=production` is set, which makes npm leave out `devDependencies`.
 :::
 
 ### 4. Configure Application
@@ -555,8 +554,8 @@ find /var/www/vulcan -type f -exec chmod 644 {} \;
 cd /var/www/vulcan
 git pull origin master
 bundle install
-mise install node yarn
-yarn install --immutable
+mise install node
+npm ci
 bundle exec rails db:migrate
 bundle exec rails assets:precompile
 sudo systemctl restart vulcan
