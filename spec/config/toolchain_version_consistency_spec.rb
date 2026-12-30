@@ -286,4 +286,54 @@ RSpec.describe 'Toolchain version consistency' do
       expect(dockerfile[/^.*rails assets:precompile/]).to include('SKIP_YARN_INSTALL=1')
     end
   end
+
+  describe 'npm in continuous integration' do
+    def setup_action
+      YAML.safe_load_file(Rails.root.join('.github/actions/setup-toolchain/action.yml')).dig('runs', 'steps')
+    end
+
+    # Every step of every workflow and local action.
+    def steps
+      Rails.root.glob('.github/{workflows,actions/*}/*.yml').flat_map do |file|
+        content = YAML.safe_load_file(file, aliases: true)
+        content.key?('runs') ? content.dig('runs', 'steps') : content['jobs'].values.flat_map { |job| job['steps'].to_a }
+      end
+    end
+
+    def commands
+      steps.filter_map { |step| step['run'] }.join("\n").lines.grep_v(/^\s*#/).join
+    end
+
+    it 'installs Node with mise, and no package manager besides' do
+      tools = setup_action.find { |step| step['uses'].to_s.start_with?('jdx/mise-action@') }.dig('with', 'install_args')
+      expect(tools.scan(/&& '([^']+)'/).flatten).to eq(%w[ruby node])
+    end
+
+    it 'installs from the lockfile without changing it' do
+      installs = commands.scan(/\bnpm (?:ci|clean-install|install|i|add|update)\b[^;&\n]*/).map(&:strip)
+      expect(installs.size).to be >= 2
+      expect(installs).to all(eq('npm ci --strict-allow-scripts'))
+    end
+
+    # npm keeps an option for itself unless `--` comes first, so the script
+    # would run without it.
+    it 'runs scripts that exist, and passes their options on' do
+      scripts = [Rails.root, Rails.root.join('docs')].flat_map do |folder|
+        JSON.parse(folder.join('package.json').read).fetch('scripts').keys
+      end
+      calls = commands.scan(/\bnpm run (\S+)([^;&\n]*)/)
+      expect(calls).not_to be_empty
+      expect(calls.map(&:first) - scripts).to be_empty
+      expect(calls.map { |_script, options| options.strip }.reject(&:empty?)).to all(start_with('-- '))
+    end
+
+    # hashFiles ignores a file that does not exist, so a cache keyed on one
+    # is never renewed.
+    it 'keys its caches on files that exist' do
+      patterns = steps.filter_map { |step| step.dig('with', 'key') }.join.scan(/hashFiles\(([^)]*)\)/)
+                      .flat_map { |(files)| files.scan(/'([^']+)'/).flatten }.uniq
+      expect(patterns).to include('package-lock.json', 'docs/package-lock.json')
+      expect(patterns.reject { |pattern| Rails.root.glob(pattern).any? }).to be_empty
+    end
+  end
 end
