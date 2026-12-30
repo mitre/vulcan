@@ -25,13 +25,13 @@ module DocsSite
   # what an image build is — that file does not exist yet and the documentation
   # build dies on the import. This runs from the application root, where the
   # script and the specification sources live.
-  SPEC_COMMAND = 'yarn openapi:docs'
+  SPEC_COMMAND = 'npm run openapi:docs'
 
   # Dependencies first: the documentation tree has its own manifest, and the
   # application's own install does not reach into it.
   BUILD_COMMANDS = [
-    'yarn install --immutable',
-    'yarn build'
+    'npm ci --strict-allow-scripts',
+    'npm run build'
   ].freeze
 
   class BuildError < StandardError; end

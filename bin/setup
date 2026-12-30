@@ -47,10 +47,13 @@ FileUtils.chdir APP_ROOT do
   system("bundle check") || system!("bundle install")
 
   puts "\n== Installing JavaScript dependencies =="
-  system! "yarn install --immutable"
+  system! "npm ci --strict-allow-scripts"
 
   puts "\n== Building JavaScript assets =="
-  system! "yarn build"
+  system! "npm run build"
+
+  puts "\n== Building the documentation site =="
+  system! "bin/rails docs:build"
 
   puts "\n== Starting development database =="
   system "docker compose -f docker-compose.dev.yml up db -d"

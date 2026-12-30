@@ -51,7 +51,7 @@ namespace :openapi do
     base_url = ENV.fetch('BASE_URL', 'http://localhost:3000')
     spec = File.expand_path('doc/openapi.yaml', Rails.root)
 
-    abort "ERROR: #{spec} not found. Run: yarn openapi:bundle" unless File.exist?(spec)
+    abort "ERROR: #{spec} not found. Run: npm run openapi:bundle" unless File.exist?(spec)
 
     cmd = [
       'uvx', 'schemathesis', 'run', spec,

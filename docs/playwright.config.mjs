@@ -18,7 +18,7 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: `yarn preview --port ${port}`,
+    command: `npm run preview -- --port ${port}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
   },

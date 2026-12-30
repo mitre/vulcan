@@ -2,16 +2,13 @@
 
 require 'rails_helper'
 require 'tomlrb'
-require 'open3'
-require 'tmpdir'
-require 'fileutils'
 
 ##
 # One toolchain, pinned once.
 #
-# Developers and CI install Ruby, Node and Yarn with mise, which reads the
-# versions from .ruby-version, .nvmrc and package.json's packageManager and
-# records the exact release and its checksums in mise.lock. The container image
+# Developers and CI install Ruby and Node with mise, which reads the versions
+# from .ruby-version and .nvmrc and records the exact release and its checksums
+# in mise.lock. npm is the one Node brings. The container image
 # cannot use mise for Ruby: it compiles Ruby from source against the base
 # image's OpenSSL (see the Dockerfile), so it pins its own versions and
 # checksums as build arguments. Heroku reads only package.json's engines.node.
@@ -126,75 +123,154 @@ RSpec.describe 'Toolchain version consistency' do
     end
   end
 
-  describe 'Yarn' do
-    let(:version) { locked_version('yarn') }
-
-    it 'is the packageManager release' do
-      expect(package_json['packageManager']).to eq("yarn@#{version}")
+  describe 'npm' do
+    # The application and the documentation site are separate packages, each
+    # with its own lockfile.
+    def package_folders
+      { 'application' => Rails.root, 'documentation site' => Rails.root.join('docs') }
     end
 
-    it 'is the release the image installs, verified against mise.lock' do
-      expect(dockerfile_args['YARNPKG_VERSION']).to eq(version)
-      %w[linux-x64 linux-arm64].each do |platform|
-        locked = locked_platform('yarn', platform)
-        expect(locked['url']).to eq("https://repo.yarnpkg.com/#{version}/packages/yarnpkg-cli/bin/yarn.js")
-        expect(dockerfile_args['YARNPKG_SHA256']).to eq(sha256(locked)), "YARNPKG_SHA256 does not match #{platform}"
+    def manifest(folder)
+      JSON.parse(folder.join('package.json').read)
+    end
+
+    # The locked packages, keyed by install path. The '' entry is the package
+    # itself.
+    def locked_packages(folder)
+      JSON.parse(folder.join('package-lock.json').read).fetch('packages').except('')
+    end
+
+    def package_name(path)
+      path.split('node_modules/').last
+    end
+
+    # Each allowed script, as npm writes an approval: name@version.
+    def allowed_scripts(folder)
+      manifest(folder).fetch('allowScripts').select { |_package, allowed| allowed }.keys
+    end
+
+    def hook_commands(hook)
+      YAML.safe_load_file(Rails.root.join('lefthook.yml')).dig(hook, 'commands').values.pluck('run')
+    end
+
+    # The npm install commands of every place outside the image and CI that
+    # installs packages.
+    def install_commands
+      { 'the npm scripts' => package_folders.values.flat_map { |folder| manifest(folder).fetch('scripts').values },
+        'bin/setup' => Rails.root.join('bin/setup').readlines.grep_v(/^\s*#/),
+        'the documentation build' => DocsSite::BUILD_COMMANDS,
+        'the post-checkout hook' => hook_commands('post-checkout'),
+        'the post-merge hook' => hook_commands('post-merge') }.transform_values do |lines|
+        lines.flat_map { |line| line.scan(/\bnpm (?:ci|clean-install|install|i|add|update)\b[^&|"')]*/).map(&:strip) }
       end
     end
 
-    # Yarn reads every YARN_* environment variable as a setting and refuses to
-    # run on one it does not know, and build arguments reach the environment of
-    # every RUN in their stage and the stages built from it.
-    it 'declares no build argument Yarn would read as a setting' do
-      expect(Rails.root.join('Dockerfile').read.scan(/^ARG (YARN_\w*)/).flatten).to be_empty
-    end
-
-    # The binstub is itself named yarn, so with bin/ first on PATH a bare
-    # `exec "yarn"` would find and re-run itself forever.
-    def run_binstub(path, *)
-      binstub = Rails.root.join('bin/yarn').to_s
-      Open3.popen2e({ 'PATH' => path }, binstub, *) do |_stdin, output, wait|
-        unless wait.join(30)
-          Process.kill('KILL', wait.pid)
-          return ['bin/yarn did not finish within 30 seconds', nil]
-        end
-        [output.read, wait.value]
+    # The packages that the asset build's configuration and the documentation
+    # site's configuration and theme import.
+    def imported_by_builds
+      { 'application' => ['esbuild.config.js'],
+        'documentation site' => Rails.root.glob('docs/.vitepress/{*.mjs,theme/**/*.{js,mjs,ts,vue}}') }
+        .transform_values do |files|
+        files.flat_map { |file| Rails.root.join(file).read.scan(/(?:\bfrom|\bimport|\brequire\()\s*["']([^."'][^"']*)["']/) }
+             .flatten.map { |import| import[%r{\A(?:@[^/]+/)?[^/]+}] }.uniq.grep_v(/\A(?:node:.*|fs|path)\z/)
       end
     end
 
-    it 'runs through the bin/yarn binstub' do
-      output, status = run_binstub(ENV.fetch('PATH'), '--version')
-      expect(status).to be_success, output
-      expect(output.strip).to eq(version)
+    it 'is the only package manager' do
+      leftovers = %w[yarn.lock .yarnrc.yml bin/yarn docs/yarn.lock pnpm-lock.yaml docs/pnpm-lock.yaml]
+                  .select { |path| Rails.root.join(path).exist? }
+      expect(leftovers).to be_empty
+
+      package_folders.each do |name, folder|
+        expect(folder.join('package-lock.json')).to exist, "the #{name} has no package-lock.json"
+        expect(manifest(folder).keys & %w[packageManager resolutions dependenciesMeta]).to be_empty, name
+      end
     end
 
-    it 'runs through the bin/yarn binstub when bin/ leads PATH' do
-      output, status = run_binstub([Rails.root.join('bin').to_s, ENV.fetch('PATH')].join(File::PATH_SEPARATOR),
-                                   '--version')
-      expect(status).to be_success, output
-      expect(output.strip).to eq(version)
+    # Node's archive brings npm, so Node's checksum in mise.lock covers it.
+    it 'comes with Node, not from a tool of its own' do
+      expect(lock.fetch('tools').keys).to contain_exactly('ruby', 'node')
+      mise = Tomlrb.load_file(Rails.root.join('mise.toml').to_s)
+      expect(mise.dig('settings', 'idiomatic_version_file_enable_tools')).to contain_exactly('ruby', 'node')
+      expect(mise).not_to have_key('tool_alias')
     end
 
-    it 'runs a yarn whose path contains spaces, with no arguments' do
-      Dir.mktmpdir do |root|
-        dir = File.join(root, 'tools with spaces')
-        FileUtils.mkdir_p(dir)
-        fake = File.join(dir, 'yarn')
-        File.write(fake, "#!/bin/sh\necho \"fake yarn: $#\"\n")
-        File.chmod(0o755, fake)
-        output, status = run_binstub([dir, ENV.fetch('PATH')].join(File::PATH_SEPARATOR))
-        expect(status).to be_success, output
-        expect(output.strip).to eq('fake yarn: 0')
+    it 'refuses conflicting peer dependencies and an unsupported Node release' do
+      package_folders.each do |name, folder|
+        settings = folder.join('.npmrc').readlines(chomp: true)
+        expect(settings).to include('strict-peer-deps=true', 'engine-strict=true'), name
+      end
+    end
+
+    it 'installs from the lockfile without changing it' do
+      install_commands.each do |place, commands|
+        expect(commands).not_to be_empty, "#{place} installs nothing"
+        expect(commands).to all(eq('npm ci --strict-allow-scripts')), "#{place}: #{commands.inspect}"
+      end
+    end
+
+    # A hook that skipped one package would leave its lockfile unchecked.
+    it 'installs each package again when a checkout or a merge changes it' do
+      %w[post-checkout post-merge].each do |hook|
+        expect(hook_commands(hook)).to include(
+          %r{ -- package\.json package-lock\.json \|\| npm ci },
+          %r{ -- docs/package\.json docs/package-lock\.json \|\| \(cd docs && npm ci }
+        ), hook
+      end
+    end
+
+    # A production-only install leaves devDependencies out, and a deployment
+    # builds both the assets and the documentation site.
+    it 'keeps what the two builds import in a production-only install' do
+      imported_by_builds.each do |name, imports|
+        expect(imports).not_to be_empty, name
+        missing = imports - manifest(package_folders.fetch(name)).fetch('dependencies').keys
+        expect(missing).to be_empty, "the #{name} build imports #{missing.inspect}, which are not in dependencies"
       end
     end
 
     # Third-party install scripts are off. vue-demi's is the one allowed: it
     # switches vue-demi to its Vue 2 build, without which Pinia and the asset
-    # build fail. Allowing another package's script is a reviewed change here.
+    # build fail. Allowing another package's script, or a new version of this
+    # one, is a reviewed change.
     it 'runs no third-party install script except the allowlisted ones' do
-      expect(YAML.safe_load_file(Rails.root.join('.yarnrc.yml'))['enableScripts']).to be(false)
-      built = package_json.fetch('dependenciesMeta', {}).select { |_name, meta| meta['built'] }.keys
-      expect(built).to eq(['vue-demi'])
+      version = locked_packages(Rails.root).fetch('node_modules/vue-demi').fetch('version')
+      expect(allowed_scripts(Rails.root)).to eq(["vue-demi@#{version}"])
+      expect(allowed_scripts(Rails.root.join('docs'))).to be_empty
+    end
+
+    it 'has a decision for every locked package that carries an install script' do
+      package_folders.each do |name, folder|
+        decided = manifest(folder).fetch('allowScripts').keys.map { |package| package[/\A@?[^@]+/] }
+        scripted = locked_packages(folder).select { |_path, entry| entry['hasInstallScript'] }
+                                          .keys.map { |path| package_name(path) }.uniq
+        expect(decided).to match_array(scripted), name
+      end
+    end
+
+    # esbuild-sass-plugin asks for sass-embedded, a compiled program for each
+    # platform. The override gives it the sass the build already uses, and must
+    # name the same version.
+    it 'gives the asset build one Sass, and no compiled one' do
+      sass = manifest(Rails.root).dig('dependencies', 'sass')
+      expect(sass).to match(/\A\d+\.\d+\.\d+\z/)
+      expect(manifest(Rails.root).dig('overrides', 'esbuild-sass-plugin', 'sass-embedded')).to eq("npm:sass@#{sass}")
+
+      package_folders.each do |name, folder|
+        compiled = locked_packages(folder).reject { |_path, entry| entry['name'] == 'sass' }
+                                          .keys.map { |path| package_name(path) }.grep(/\Asass-embedded/)
+        expect(compiled).to be_empty, name
+      end
+    end
+  end
+
+  # The image still installs with Yarn.
+  describe 'Yarn in the image' do
+    # Yarn reads every YARN_* environment variable as a setting and refuses to
+    # run on one it does not know, and build arguments reach the environment of
+    # every RUN in their stage and the stages built from it.
+    it 'declares no build argument Yarn would read as a setting' do
+      expect(Rails.root.join('Dockerfile').read.scan(/^ARG (YARN_\w*)/).flatten).to be_empty
     end
 
     it 'is not fetched unverified through corepack' do

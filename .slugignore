@@ -2,7 +2,7 @@
 # See: https://devcenter.heroku.com/articles/slug-compiler
 #
 # NOTE: node_modules/ is NOT listed here because .slugignore runs before
-# the buildpack, and yarn install recreates it during the build.
+# the buildpack, and npm ci recreates it during the build.
 # Use lib/tasks/heroku_cleanup.rake to remove node_modules after asset
 # precompilation instead.
 

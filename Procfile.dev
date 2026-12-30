@@ -1,2 +1,2 @@
 web: ruby bin/dev
-js: yarn build:watch
+js: npm run build:watch

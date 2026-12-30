@@ -10,7 +10,8 @@ RSpec.describe 'OpenAPI specification (doc/openapi.yaml)' do
   let(:document) { YAML.load_file(spec_path) }
 
   before(:all) do
-    system('yarn openapi:bundle --silent 2>/dev/null') if ENV['OPENAPI_REBUNDLE'] || !Rails.root.join('doc/openapi.yaml').exist?
+    stale = ENV['OPENAPI_REBUNDLE'] || !Rails.root.join('doc/openapi.yaml').exist?
+    system('npm run --silent openapi:bundle', exception: true) if stale
   end
 
   describe 'spec file' do

@@ -37,8 +37,8 @@ otherwise.
 2. **mise stays** and loses its Yarn entry. npm's version is the one Node.js brings.
 3. **Installs are strict.** Automated installs use `npm ci --strict-allow-scripts`. `.npmrc` sets
    `strict-peer-deps` and `engine-strict`. Only `vue-demi` may run its install script, as today.
-4. **Build tools are `dependencies`,** not `devDependencies`, so that no deployment removes them
-   before the assets are built.
+4. **Build tools are `dependencies`,** not `devDependencies`, in both packages, so that no deployment
+   removes them before the assets and the documentation site are built.
 5. **Every package the code imports is declared.**
 6. **A check keeps Yarn out** of the scripts, the workflows and the documentation.
 
@@ -113,14 +113,14 @@ Scratch copies of commit `da082592`, Node 24.22.2, npm 11.19.1, arm64, 2026-12-2
 | Is the built application the same? | **(V)** All 74 files are byte-identical to the Yarn build |
 | Is the documentation site the same? | **(V)** 148 of 1062 files differ, the same 148 that differ between two Yarn builds (random ids) |
 | Do the tests pass? | **(V)** Vitest: 3777 passed. ESLint: no findings |
-| Does Heroku's sequence work? | **(V)** Acted out locally, with `NODE_ENV=production` in both steps: 73 asset files identical, 236 documentation pages |
+| Does Heroku's sequence work? | **(V)** Acted out locally on 2026-12-30, with the build tools of both packages in `dependencies` and `NODE_ENV=production` in both steps: 73 asset files identical, 236 documentation pages |
 | Does the container image work? | **(V)** Both targets build. The production image is 587 MB, as with Yarn; it starts, and the sign-in page and the documentation load |
 | amd64, GitHub's runners, a real Heroku deployment, a real release | **(U)** |
 
 What the trials found, and what the plan does about it:
 
-1. With `NODE_ENV=production` set on the application, npm leaves out `devDependencies` and the asset
-   build fails on Heroku; with Yarn 4 it works. Decision 4 covers it.
+1. With `NODE_ENV=production` set on the application, npm leaves out `devDependencies`, and the asset
+   build and the documentation build fail on Heroku; with Yarn 4 they work. Decision 4 covers both.
 2. The navbar imported `semver` without declaring it. It is declared now. `@shikijs/langs` and
    `@shikijs/themes` have the same fault.
 3. npm's download cache landed in the image and added 94 MB, because the home folder there is
@@ -295,9 +295,9 @@ Every tracked file that names Yarn is listed once. A file that changes without n
 - `spec/rails_helper.rb`: one message
 - `spec/javascript/lib/vueDemi.spec.js`: the comment that says where the one allowed install script is set
 - `bin/yarn`: a wrapper around Yarn, deleted
-* \* `docs/package.json`: `resolutions` become `overrides`
+* \* `docs/package.json`: `resolutions` become `overrides`; the site's build tools move to `dependencies`
 * \* `yarn.lock` and `docs/yarn.lock`: deleted; `package-lock.json` and `docs/package-lock.json` are new
-* \* `.yarnrc.yml`: deleted; `.npmrc` is new
+* \* `.yarnrc.yml`: deleted; `.npmrc` and `docs/.npmrc` are new
 * \* `lib/tasks/version_sync.rake`: updates the lockfile as well
 * \* `spec/config/version_spec.rb`: checks the version in the lockfile as well
 

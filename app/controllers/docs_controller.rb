@@ -122,7 +122,7 @@ class DocsController < ApplicationController
       The documentation site has not been built in this environment.
 
       Build it once:   bin/rails docs:build
-      Or run it live:  yarn docs:dev   (hot-reload dev server on its own port)
+      Or run it live:  npm run docs:dev   (hot-reload dev server on its own port)
 
       In a released image the assets:precompile step builds it automatically.
     MSG

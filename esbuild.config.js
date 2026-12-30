@@ -31,9 +31,8 @@ const entryPoints = {
 };
 
 // assets:precompile runs this build with RAILS_ENV=production (the Dockerfile
-// and Heroku both set it). The Dockerfile leaves NODE_ENV unset, because yarn
-// would then skip the devDependencies that build the assets, so NODE_ENV alone
-// cannot mark a production build. Production builds are minified and define
+// and Heroku both set it). The Dockerfile leaves NODE_ENV unset, so NODE_ENV
+// alone cannot mark a production build. Production builds are minified and define
 // process.env.NODE_ENV as "production", which selects Vue's production mode.
 const production = process.env.RAILS_ENV === "production" || process.env.NODE_ENV === "production";
 const nodeEnv = production ? "production" : process.env.NODE_ENV || "development";
