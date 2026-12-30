@@ -132,6 +132,34 @@ What the trials found, and what the plan does about it:
 6. `npm ci` accepts a lockfile with an older application version, but the next `npm install`
    rewrites it. The release task updates both files.
 
+### What Yarn does today, and what does it in npm
+
+| Yarn feature in use | npm counterpart |
+|---|---|
+| `resolutions` in both `package.json` files | [`overrides`](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/#overrides). npm refuses one that differs from a direct dependency's own range, so the ranges of `vite` and `lodash` are raised to match |
+| `enableScripts: false` in `.yarnrc.yml`, with `dependenciesMeta.vue-demi.built` | [`allowScripts`](https://docs.npmjs.com/cli/v11/commands/npm-ci/) in `package.json`, with `--strict-allow-scripts` |
+| `nodeLinker: node-modules` in `.yarnrc.yml` | None needed: a `node_modules` folder is npm's [default](https://docs.npmjs.com/cli/v11/using-npm/config/) |
+| `yarn install --immutable` | [`npm ci`](https://docs.npmjs.com/cli/v11/commands/npm-ci/), which exits with an error when the lockfile and `package.json` disagree |
+| `packageManager` and the mise entry | None needed: npm's version comes with the pinned Node.js |
+| The checksummed Yarn download in the image | None needed: npm is inside the Node.js archive, whose checksum the Dockerfile checks |
+| The `bin/yarn` wrapper | None: it finds the real Yarn when `bin/` is first on `PATH`; there is no `bin/npm` to confuse |
+| Yarn's package cache in continuous integration and the image | npm's [cache](https://docs.npmjs.com/cli/v11/commands/npm-cache/) |
+| `yarn npm audit --all --recursive` | [`npm audit`](https://docs.npmjs.com/cli/v11/commands/npm-audit/), which covers the whole tree |
+
+### Installing without a network, for the RPM
+
+The RPM build has no network. The packages reach it as npm's cache folder, filled beforehand:
+
+1. With a network: `npm ci --cache DIR` downloads every package in the lockfile into `DIR` and checks
+   each one against the lockfile's checksum.
+2. In the RPM build: `npm ci --offline --cache DIR` installs from it. With
+   [`offline`](https://docs.npmjs.com/cli/v11/using-npm/config/), npm makes no network request.
+
+**(V)** tried 2026-12-29 in a container with its network off: 523 packages installed, and the 73 files
+of the application build are identical to the Yarn build. With an empty cache the install fails and
+names the package. Heimdall's RPM does it this way; `pcs` supplies an installed `node_modules` folder
+in its place. The RPM's own work chooses between them.
+
 ### Version changes
 
 * `@pinia/testing` 2.0.2 to 0.1.7, the line that accepts Vulcan's Pinia 2.
@@ -146,7 +174,7 @@ What the trials found, and what the plan does about it:
 
 **In scope:** everything in the appendix.
 
-**Out of scope:** the RPM's JavaScript bundle and which esbuild the RPM build uses; Vue or Bootstrap
+**Out of scope:** building the RPM's JavaScript bundle, and which esbuild the RPM build uses; Vue or Bootstrap
 upgrades; any version change not listed above.
 
 ### Quality standards (inherited by every card)
