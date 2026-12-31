@@ -276,6 +276,8 @@ All six decisions are in place, on the branch `chore/npm-move`. What differs fro
   remove both folders only if an install still fails.
 * **`docs/.npmrc`** is new: npm reads the settings of the package it installs.
 * **`image-size` stays at 0.5.5.** npm had moved it because that version is marked deprecated.
+* **`semver` moved from 7.8.5 to 7.8.6** for a security advisory (GHSA-rfgr-cjwv-66j6). The navbar uses it,
+  so `navbar.js` and its source map are the only built files that differ from the Yarn build.
 * **`bin/setup`** builds the documentation site, which the full RSpec suite needs.
 
 Not proven before the push: the workflows on GitHub, the amd64 image, and a real Heroku deployment.
