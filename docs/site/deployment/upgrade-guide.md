@@ -118,33 +118,67 @@ The entrypoint runs in order:
 
 ### Bare Metal
 
-Fetch the release tag you are upgrading to — the tags are listed on the
-[releases page](https://github.com/mitre/vulcan/releases), and release tags
-carry a leading `v`:
+The parentheses and `set -e` in the first two steps make each of them stop at the first command that fails. Go on
+only when a step ends with the line that it names. The service is not restarted before step 3.
+
+The server needs [mise](https://mise.jdx.dev), which the installation guide for v2.4.2 and older did not
+ask for. If `mise --version` finds nothing, install it first, as the user that builds the application: see
+[Node.js Installation](./bare-metal.md#node-js-installation).
+
+**1. Get the release and its tools.** The tags are listed on the
+[releases page](https://github.com/mitre/vulcan/releases), and release tags carry a leading `v`:
 
 ```bash
+(
+set -e
+# Stop when a file of the release was changed on this server: see "Your own settings files" below
+changed=$(git status --porcelain --untracked-files=no)
+[ -z "$changed" ] || { echo "$changed"; exit 1; }
 git fetch --tags origin
-git checkout "v${VULCAN_VERSION}"     # e.g. VULCAN_VERSION=2.4.2
+git checkout "v${VULCAN_VERSION}"     # e.g. VULCAN_VERSION=2.5.0
+mise trust
+mise install node                     # Node.js at the version in mise.lock; npm comes with it
 bundle install
-mise install node yarn                # Node.js and Yarn at the versions in mise.lock
-yarn install --immutable && yarn build
+echo "Release ready"
+)
+```
+
+**2. Upgrade,** in the same terminal:
+
+```bash
+(
+set -e
+# A new shell does not have the service's settings. Without them Rails uses the development database
+set -a; . ./.env.production; set +a
+[ "$RAILS_ENV" = production ] || { echo "RAILS_ENV is not production"; exit 1; }
+
+npm ci
 bundle exec rake upgrade:preflight    # Review what will change
 bundle exec rake upgrade:fix          # Apply infrastructure fixes
 bundle exec rake db:prepare           # Run migrations
+# Rebuild the assets and the documentation site. The setting skips a second install of the npm packages
+SKIP_YARN_INSTALL=1 bundle exec rails assets:precompile
 bundle exec rake upgrade:verify       # Confirm success
+echo "Upgrade ready"
+)
 ```
 
-This sequence assumes your Ruby, Bundler and Yarn already match what the
-release pins. **Check that first** — see the version-specific section for the
+**3. Start the new version,** but only when the verification said `All checks passed.` It lists problems without
+stopping, so read its output first:
+
+```bash
+sudo systemctl restart vulcan
+sudo systemctl status vulcan
+```
+
+This sequence assumes your Ruby, Bundler, Node.js and npm versions meet the
+release requirements. **Check that first** — see the version-specific section for the
 release you are moving to, and the toolchain note below.
 
 #### Toolchain prerequisites (bare metal)
 
-`bundle install` and `yarn install` both fail outright when the host toolchain
-is older than the release pins, and the failure messages do not say to
-reinstall anything. Check all three before the steps above. Read the pinned
-versions out of the repository rather than from this page, so these commands
-stay correct across releases:
+After checking out the target release, compare its requirements with the tools
+active in the shell you will use for the upgrade.
 
 ```bash
 # Ruby — the Gemfile's `ruby` line must match .ruby-version, and `bundle
@@ -161,14 +195,20 @@ bundler --version
 # If they differ: gem install bundler -v <that version>
 # A major-version difference matters; Bundler 2 cannot read a Bundler 4 lock.
 
-# Yarn — the pinned package manager:
-grep packageManager package.json
-yarn --version
-# Install the matching release (Corepack: `corepack enable && corepack
-# install`). The install flag differs by major version: Yarn 1 takes
-# `--frozen-lockfile`, Yarn 2+ takes `--immutable`. `yarn install` with no
-# flag works on both.
+# Node.js — the release line in .nvmrc
+cat .nvmrc
+node -v
+
+# npm — check the active version against the required range
+node -p "require('./package.json').devEngines.packageManager.version"
+npm --version
 ```
+
+Even when the Node.js major matches, an older npm on `PATH` can cause `npm ci` to
+fail with `EBADDEVENGINES`. Run `mise install node` to install the
+pinned Node.js and npm. If your shell does not activate mise, use `mise exec -- npm ci`
+in step 2. The asset build also runs npm, so use
+`SKIP_YARN_INSTALL=1 mise exec -- bundle exec rails assets:precompile` for that command.
 
 ### Local Development
 
@@ -263,19 +303,46 @@ bin/setup                        ← Same sequence for local dev
 
 ### Toolchain (bare metal only)
 
-This release moves its pinned Ruby, Bundler and Yarn versions. Docker
-deployments get all three inside the image and need to do nothing. On bare
-metal, run the three checks under
+This release moves its pinned Ruby and Bundler versions, and installs its
+JavaScript packages with npm, which comes with Node.js. Docker deployments get
+all of this inside the image and need to do nothing. On bare
+metal, run the checks under
 [Toolchain prerequisites](#toolchain-prerequisites-bare-metal) **before**
 `bundle install`, in this order:
 
 1. Install the Ruby in `.ruby-version` and make it the active one
 2. `gem install bundler -v <the version under "BUNDLED WITH" in Gemfile.lock>`
-3. Install the Yarn in `package.json`'s `packageManager`
+3. Install [mise](./bare-metal.md#node-js-installation) if the server does not have it. Then `mise trust`,
+   `mise install node` and `npm ci`, which replaces the old `node_modules`
 
 Skipping step 1 stops the upgrade at its first command with
 `Your Ruby version is ..., but your Gemfile specified ...`, and the earlier
 procedure never said to reinstall Ruby.
+
+### Your own settings files
+
+**`config/puma.rb`.** The installation guide for v2.4.2 and older told you to write this file, but it is part of
+the release and has changed. Step 1 of the upgrade stops when you did. Its settings are environment variables now.
+Put your values into `.env.production` as `WEB_CONCURRENCY`, `RAILS_MAX_THREADS`, `PORT` and `PIDFILE`. The release
+starts one process with three threads when they are not set. Then keep a copy and take the release's file back:
+
+```bash
+cp config/puma.rb ~/puma.rb.before-upgrade
+git restore config/puma.rb
+```
+
+**`config/vulcan.yml`.** If you have this file, it replaces `config/vulcan.default.yml` as a whole, and Git does not
+look at it. After step 1, see what changed in the defaults since your release, and what differs in your file:
+
+```bash
+git diff v2.4.2 HEAD -- config/vulcan.default.yml
+diff -u config/vulcan.default.yml config/vulcan.yml
+```
+
+Take over the changes that you want. In v2.5.0 the default session timeout is 15 minutes instead of an hour, and
+`VULCAN_CONSENT_TTL` accepts a unit, such as `24h`; an old file reads that as 24 seconds. If your file changes
+nothing, remove it: the defaults read every environment variable. The same is true for a `vulcan.yml` that you mount
+into a container.
 
 ### Production environment files: nothing to do
 

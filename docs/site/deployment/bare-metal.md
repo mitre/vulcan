@@ -39,7 +39,21 @@ sudo yum install -y git curl wget postgresql-devel \
   libtool bison nginx
 ```
 
-Node.js and Yarn are installed with [mise](https://mise.jdx.dev) from the application checkout, at the versions the project pins (step 3 of the application setup).
+Node.js is installed with [mise](https://mise.jdx.dev) from the application checkout, at the version the project pins (step 3 of the application setup). npm comes with it.
+
+### 3. Create the Application User
+
+Vulcan is built and run by a user of its own, who needs no administrator rights:
+
+```bash
+sudo useradd -m -s /bin/bash vulcan
+sudo mkdir -p /var/www/vulcan
+sudo chown vulcan:vulcan /var/www/vulcan
+```
+
+**Run the commands of the next two sections, for Ruby and Node.js, and all of
+[Application Deployment](#application-deployment) as this user:** `sudo su - vulcan`. Run everything else with your
+own account.
 
 ## Ruby Installation
 
@@ -83,21 +97,17 @@ ruby -v  # Verify installation
 
 ## Node.js Installation
 
-The asset build runs esbuild and sass, so it needs a current Node.js — the version in your
-distribution's repositories is usually far too old. Install the major version the project's
-container image uses (`NODE_VERSION` in the `Dockerfile`) from NodeSource:
+The asset build runs esbuild and sass, so it needs Node.js at the version the project pins. Install
+[mise](https://mise.jdx.dev/getting-started.html), which reads that version from the checkout. Run this as the
+user that builds the application, `vulcan` if you followed this guide:
 
 ```bash
-# Ubuntu/Debian
-curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
-sudo apt-get install -y nodejs
-
-# RHEL/CentOS
-curl -fsSL https://rpm.nodesource.com/setup_24.x | sudo -E bash -
-sudo yum install -y nodejs
-
-node -v  # Verify installation
+curl -fsSL https://mise.run | sh
+echo 'eval "$(~/.local/bin/mise activate bash)"' >> ~/.bashrc
+source ~/.bashrc
 ```
+
+Node.js itself is installed in [step 3](#_3-install-application-dependencies) of the application setup, from the checkout.
 
 ## PostgreSQL Setup
 
@@ -136,17 +146,15 @@ GRANT ALL PRIVILEGES ON DATABASE vulcan_production TO vulcan_user;
 
 ## Application Deployment
 
-### 1. Create Application User
+### 1. Log in as the Application User
 
 ```bash
-sudo useradd -m -s /bin/bash vulcan
-sudo usermod -aG sudo vulcan  # Optional: give sudo access
+sudo su - vulcan
 ```
 
 ### 2. Clone Repository
 
 ```bash
-sudo su - vulcan
 git clone https://github.com/mitre/vulcan.git /var/www/vulcan
 cd /var/www/vulcan
 ```
@@ -162,30 +170,29 @@ bundle config set --local deployment 'true'
 bundle config set --local without 'development test'
 bundle install
 
-# Install Node.js and Yarn at the versions in mise.lock, then the
-# JavaScript dependencies (asset compilation needs devDependencies)
-mise trust && mise install node yarn
-yarn install --immutable
+# Install Node.js at the version in mise.lock, then the npm packages
+mise trust && mise install node
+npm ci
 ```
 
-::: warning
-Do **not** use `yarn install --production`. esbuild, sass and the Vue loaders are
-`devDependencies`, and `assets:precompile` invokes `yarn build` through jsbundling-rails — a
-production-only install makes the asset build fail.
+::: tip
+`assets:precompile` builds the assets and the documentation site on this host, so the tools for both,
+such as esbuild, sass and VitePress, are regular `dependencies`. The build therefore also works when
+`NODE_ENV=production` is set, which makes npm leave out `devDependencies`.
 :::
 
 ### 4. Configure Application
 
-```bash
-# Copy and edit configuration
-cp config/vulcan.default.yml config/vulcan.yml
-nano config/vulcan.yml
+The settings are environment variables; [Environment Variables](/getting-started/environment-variables) lists them.
 
-# Create .env file for environment variables
+```bash
+# The file holds passwords and keys, so only its owner may read it
+install -m 600 /dev/null .env.production
+
 cat > .env.production << EOF
 RAILS_ENV=production
 DATABASE_URL=postgresql://vulcan_user:secure_password@localhost/vulcan_production
-SECRET_KEY_BASE=$(bundle exec rails secret)
+SECRET_KEY_BASE=$(openssl rand -hex 64)
 # VULCAN_CONTACT_EMAIL doubles as the default SMTP username
 VULCAN_CONTACT_EMAIL=admin@example.com
 VULCAN_APP_URL=https://vulcan.example.com
@@ -199,6 +206,10 @@ VULCAN_APP_URL=https://vulcan.example.com
 EOF
 ```
 
+You need a `config/vulcan.yml` only for a setting that has no variable, such as [GitHub sign-in](auth/github.md). It
+replaces `config/vulcan.default.yml` as a whole, new defaults of later releases included, so compare the two at
+every [upgrade](upgrade-guide.md#your-own-settings-files).
+
 ### 5. Setup Database
 
 ```bash
@@ -209,8 +220,8 @@ set -a && . ./.env.production && set +a
 # Create the schema and run any pending migrations
 bundle exec rails db:prepare
 
-# Precompile assets
-bundle exec rails assets:precompile
+# Precompile assets. The setting skips a second install of the npm packages; step 3 did it
+SKIP_YARN_INSTALL=1 bundle exec rails assets:precompile
 ```
 
 ### 6. Create the Admin User
@@ -491,10 +502,8 @@ PORT=3000                  # Puma listen port
 and `config/database.yml` uses it for `pool`, so those two can never drift apart. There is no
 `DATABASE_POOL` variable.
 
-`WEB_CONCURRENCY` sizes the number of processes. `config/puma.rb` never calls `workers`, but Puma's
-own default is `ENV['WEB_CONCURRENCY']` (0 when unset), so setting it *does* take effect, and any
-value above 1 also turns on `preload_app`. Verified against this repo's `config/puma.rb`: unset
-gives `workers=0, preload_app=false`; `WEB_CONCURRENCY=2` gives `workers=2, preload_app=true`.
+`WEB_CONCURRENCY` sizes the number of processes. `config/puma.rb` starts this many workers and preloads
+the application for them; unset or `0` runs a single process.
 
 Size for the product, not for either number alone. The pool is **per process**, so
 `WEB_CONCURRENCY=2` with `RAILS_MAX_THREADS=5` opens 10 database connections and runs two copies of
@@ -534,10 +543,24 @@ sudo systemctl status postgresql
 # Fix ownership
 sudo chown -R vulcan:vulcan /var/www/vulcan
 
-# Fix permissions
-find /var/www/vulcan -type d -exec chmod 755 {} \;
-find /var/www/vulcan -type f -exec chmod 644 {} \;
+# Fix permissions: vulcan may write, Nginx may read. The capital X keeps scripts executable
+sudo chmod -R u=rwX,go=rX /var/www/vulcan
+
+# This file holds passwords and keys: only vulcan may read it. Do the same for config/vulcan.yml if you have one
+sudo chmod 600 /var/www/vulcan/.env.production
 ```
+
+::: warning If you used this section before v2.5.0
+It set every file to mode 644. Every user of the server could then read `.env.production`, and the scripts were no
+longer executable. Run the commands above. If other people have an account on the server, replace the database
+password and `SECRET_KEY_BASE`. Then, as `vulcan`, restore the scripts and install the npm packages again:
+
+```bash
+cd /var/www/vulcan
+git ls-files --stage | grep '^100755' | cut -f2 | xargs chmod a+x
+npm ci
+```
+:::
 
 ## Security Hardening
 
@@ -551,22 +574,14 @@ find /var/www/vulcan -type f -exec chmod 644 {} \;
 ## Maintenance Commands
 
 ```bash
-# Update application (master is the default branch; use a release tag for production)
+# Clear cache, with the service's settings
 cd /var/www/vulcan
-git pull origin master
-bundle install
-mise install node yarn
-yarn install --immutable
-bundle exec rails db:migrate
-bundle exec rails assets:precompile
-sudo systemctl restart vulcan
-
-# Clear cache
-bundle exec rails tmp:cache:clear
+( set -a; . ./.env.production; set +a; bundle exec rails tmp:cache:clear )
 
 # Database maintenance (PostgreSQL autovacuum handles this routinely)
 psql -U vulcan_user -h localhost -d vulcan_production -c 'VACUUM ANALYZE'
 ```
 
-See the [Upgrade Guide](upgrade-guide.md) for version-specific steps — `rake upgrade:preflight`
+To update the application, follow [Bare Metal](upgrade-guide.md#bare-metal) in the Upgrade Guide. It also has
+the version-specific steps — `rake upgrade:preflight`
 reports what a given upgrade will change before you apply it.

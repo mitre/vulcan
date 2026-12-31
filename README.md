@@ -61,9 +61,11 @@ For detailed release notes, see the [Changelog](./CHANGELOG.md).
 The documentation uses [VitePress](https://vitepress.dev/) in `docs/` with its own Vue 3 dependencies (isolated from the Rails app's Vue 2). All commands run from the project root:
 
 ```bash
-yarn docs:dev      # Dev server at http://localhost:5173/vulcan/
-yarn docs:build    # Build static site
-yarn docs:preview  # Preview production build
+npm ci                # Once: the tool that the next command uses
+npm run openapi:docs  # First time, and after a spec change: the API reference data
+npm run docs:dev      # Dev server at http://localhost:5173/vulcan/
+npm run docs:build    # Build static site
+npm run docs:preview  # Preview production build
 ```
 
 ## 🛠️ Technology Stack
@@ -99,7 +101,7 @@ Exact versions are pinned in `.ruby-version`, `Gemfile.lock` and `package.json` 
 
 ### Prerequisites
 
-- [mise](https://mise.jdx.dev), which installs the pinned Ruby, Node.js and Yarn
+- [mise](https://mise.jdx.dev), which installs the pinned Ruby and Node.js (npm comes with Node.js)
 - PostgreSQL 18
 
 ### Local Installation
@@ -109,27 +111,19 @@ Exact versions are pinned in `.ruby-version`, `Gemfile.lock` and `package.json` 
 git clone https://github.com/mitre/vulcan.git
 cd vulcan
 
-# Install Ruby, Node.js and Yarn at the versions in mise.lock
+# Install Ruby and Node.js at the versions in mise.lock
 mise trust && mise install
 
-# Install Ruby dependencies
-bundle install
-
-# Install JavaScript dependencies
-yarn install
-
-# Setup database
-bin/setup
-
-# Seed the database with sample data
-rails db:seed
+# Install the gems and the npm packages, build the assets and the
+# documentation site, then create the database with sample data
+bin/setup --skip-server
 
 # Start the development server
 foreman start -f Procfile.dev
 
 # Or start services separately
 rails server
-yarn build:watch
+npm run build:watch
 ```
 
 Access the application at `http://localhost:3000`
@@ -144,7 +138,7 @@ bin/parallel_rspec spec/
 bundle exec rspec spec/models/user_spec.rb
 
 # Run frontend tests
-yarn test:unit
+npm run test:unit
 
 # IMPORTANT: After running db:migrate, sync all parallel test databases.
 # Parallel tests use separate databases (one per CPU core). New migrations
@@ -153,7 +147,7 @@ bundle exec rake parallel:prepare
 
 # Run linters
 bundle exec rubocop --autocorrect-all
-yarn lint
+npm run lint
 
 # Security scanning
 bundle exec brakeman

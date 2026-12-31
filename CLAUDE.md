@@ -62,11 +62,11 @@ Minor versions only. The exact versions live in `.ruby-version`, `Gemfile.lock`,
 because they go stale on every patch release.
 
 - **Backend**: Ruby 3.4, Rails 8.1, PostgreSQL 18
-- **Toolchain**: mise installs Ruby, Node.js and Yarn from `mise.lock` (`mise install`); see docs/site/development/setup.md
+- **Toolchain**: mise installs Ruby and Node.js from `mise.lock` (`mise install`); npm comes with Node.js; see docs/site/development/setup.md
 - **Frontend**: Vue 2.7 (22 separate instances), Bootstrap 4.6, Bootstrap-Vue 2.23
 - **Navigation**: plain Rails full-page loads — there is no Turbolinks or Turbo in this app. `vue-router` 3 in hash mode provides in-page routing inside the component-editor and triage apps only
 - **Build**: esbuild via jsbundling-rails, Propshaft asset pipeline
-- **Package Manager**: YARN (NOT npm, NOT pnpm)
+- **Package Manager**: npm, with a `package-lock.json` at the root and another in `docs/` (NOT pnpm or any other)
 - **Templates**: HAML (NOT ERB) — only exception is `app/views/user_mailer/`, which is ERB
 - **Settings**: mitre-settingslogic gem with `config/vulcan.default.yml`
 - **Documentation**: VitePress 2.0 (alpha prerelease) in `docs/` (separate Vue 3 deps, isolated from Rails Vue 2)
@@ -79,7 +79,7 @@ because they go stale on every patch release.
 # Development
 foreman start -f Procfile.dev    # Start dev server (Rails + esbuild watch)
 bin/rails server                 # Rails only (no JS rebuild)
-yarn build:watch                 # esbuild watch only
+npm run build:watch              # esbuild watch only
 
 # Testing — ALWAYS use bin/parallel_rspec for full suite (3-4x faster)
 bin/parallel_rspec spec/                       # Full suite, capped at 8 cores
@@ -87,7 +87,7 @@ bin/parallel_rspec spec/                       # Full suite, capped at 8 cores
 # and exceeds the 8 test databases, causing NoDatabaseError on workers 9+.
 bundle exec rspec spec/path/to/spec.rb         # Single file
 bundle exec rspec spec/path/to/spec.rb:42      # Single test line
-yarn test:unit                                 # Vue component tests (Vitest)
+npm run test:unit                              # Vue component tests (Vitest)
 
 # test-prof profiling (zero overhead when ENV vars not set)
 TAG_PROF=type bundle exec rspec                # Profile by test type
@@ -101,7 +101,7 @@ bundle exec rake parallel:prepare              # Sync schema to all parallel tes
 
 # Linting
 bundle exec rubocop --autocorrect-all          # Ruby/Rails
-yarn lint                                      # JavaScript/Vue (with --fix)
+npm run lint                                   # JavaScript/Vue (with --fix)
 bundle exec brakeman                           # Security scanning
 bundle exec bundler-audit                      # Gem vulnerability check
 
@@ -125,9 +125,10 @@ bundle exec rake upgrade:verify                # Validate post-upgrade state (mi
 bundle exec rake upgrade:auto                  # Preflight + fix in one shot (used by entrypoints)
 
 # Documentation (VitePress — runs from project root)
-yarn docs:dev                                  # Start VitePress dev server (hot reload)
-yarn docs:build                                # Build static site to docs/.vitepress/dist/
-yarn docs:preview                              # Preview production build locally
+npm run docs:dev                               # Start VitePress dev server (hot reload)
+npm run docs:build                             # Build the standalone site to docs/.vitepress/dist/
+npm run docs:preview                           # Preview production build locally
+bundle exec rails docs:build                   # Build the copy the app serves at /docs — REQUIRED before the full RSpec suite
 
 # SonarCloud (official `sonar` CLI, Homebrew cask sonarqube-cli; run `sonar auth login` once in a terminal)
 sonar qg status --pull-request <n>             # Quality gate for a PR (--all, --top N)
@@ -318,8 +319,9 @@ raced on `index.lock` in worktree setups because it used `git stash`.
   match `lint:ci`), YAML and JSON syntax, OpenAPI bundle freshness, merge-conflict markers
 - `commit-msg`: non-empty, subject capitalized or a conventional-commit
   prefix, no trailing period, **subject under 73 characters**
-- `pre-push`: RuboCop, `yarn lint:ci`, Brakeman, OpenAPI bundle freshness
-- `post-checkout` / `post-merge`: `bundle install` and `yarn install`
+- `pre-push`: RuboCop, `npm run lint:ci`, Brakeman, OpenAPI bundle freshness
+- `post-checkout` / `post-merge`: `bundle install`, and `npm ci` for each package whose
+  `package.json` or `package-lock.json` changed
 
 ---
 
@@ -397,8 +399,8 @@ The OpenAPI spec at `doc/openapi/` is the **design document** for Vulcan's compl
 - **Every JSON-returning endpoint MUST have an OpenAPI path file** — if a route returns JSON but has no spec, that's an API gap to fix
 - **Every OpenAPI path MUST have a contract test** in `spec/contracts/` — validates real responses against the schema
 - **API response changes and schema updates are ONE task** — never change a controller render without updating the spec
-- **Use `yarn openapi:bundle && yarn openapi:lint`** after any spec changes
-- **Use `yarn openapi:docs`** to regenerate the VitePress API reference JSON
+- **Use `npm run openapi:bundle && npm run openapi:lint`** after any spec changes
+- **Use `npm run openapi:docs`** to regenerate the VitePress API reference JSON
 - See `doc/openapi/CLAUDE.md` for full documentation standards
 
 ---
@@ -429,7 +431,7 @@ rm /tmp/desc.md
 1. Don't use `git add -A` or `git add .`
 2. Don't rewrite working code without reason
 3. Don't add code without tests
-4. Don't use npm or pnpm - this project uses YARN
+4. Don't use another package manager - this project uses npm. Install with `npm ci`; change packages with `npm install <package>` and commit `package-lock.json`
 5. Don't prioritize "fast" over "correct"
 6. Don't create placeholder/skeleton code and call it "complete"
 7. Don't ignore existing codebase patterns - find similar code and match it

@@ -83,8 +83,8 @@ The following are excluded from Schemathesis testing:
 The spec is multi-file (managed via Redocly CLI) with the bundled output at `doc/openapi.yaml`.
 
 ```bash
-yarn openapi:bundle    # Regenerate doc/openapi.yaml from doc/openapi/ source
-yarn openapi:lint      # Validate the multi-file source
+npm run openapi:bundle    # Regenerate doc/openapi.yaml from doc/openapi/ source
+npm run openapi:lint      # Validate the multi-file source
 ```
 
 Always run both after spec changes.

@@ -73,9 +73,9 @@ read endpoints (STIGs, SRGs) document a `'404'` only for a genuine missing id.
 
 ```bash
 # Edit individual files in this directory, then:
-yarn openapi:bundle       # Regenerate doc/openapi.yaml from multi-file source
-yarn openapi:lint         # Validate the multi-file source (catches broken $refs)
-yarn openapi:docs         # Generate docs/site/data/openapi.json for VitePress API reference
+npm run openapi:bundle    # Regenerate doc/openapi.yaml from multi-file source
+npm run openapi:lint      # Validate the multi-file source (catches broken $refs)
+npm run openapi:docs      # Generate docs/site/data/openapi.json for VitePress API reference
 ```
 
 Always run bundle + lint after changes. Run `openapi:docs` when updating the public API reference site. Contract tests in `spec/contracts/` validate responses against the bundled output.
@@ -85,7 +85,7 @@ Always run bundle + lint after changes. Run `openapi:docs` when updating the pub
 1. Create `paths/<path_name>.yaml` using the naming convention below
 2. Add a `$ref` entry in `openapi.yaml` under `paths:`
 3. Create any new schemas in `components/schemas/`
-4. Run `yarn openapi:bundle && yarn openapi:lint`
+4. Run `npm run openapi:bundle && npm run openapi:lint`
 5. Add contract tests in `spec/contracts/`
 
 ## File Naming Convention
@@ -257,9 +257,9 @@ rules:
 
 1. **Write the contract test first** (TDD) — it will fail because the path doesn't exist in the spec
 2. Add the path YAML file + any new schemas
-3. Bundle: `yarn openapi:bundle`
+3. Bundle: `npm run openapi:bundle`
 4. The contract test should now pass
-5. Verify: `yarn openapi:lint && DATABASE_PORT=5433 bundle exec rspec spec/contracts/`
+5. Verify: `npm run openapi:lint && DATABASE_PORT=5433 bundle exec rspec spec/contracts/`
 
 ### When modifying an existing endpoint:
 

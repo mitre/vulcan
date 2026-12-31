@@ -18,8 +18,8 @@ pre-commit:
       glob: "{app,spec}/javascript/**/*.{js,vue}"
       # No --fix on purpose: matches the CI lint:ci behavior so prettier
       # and lint errors fail the commit instead of being silently fixed.
-      # Run `yarn lint` manually to apply autofixes.
-      run: yarn eslint --max-warnings 0 {staged_files}
+      # Run `npm run lint` manually to apply autofixes.
+      run: npm exec --no -- eslint --max-warnings 0 {staged_files}
     # Trailing whitespace handled by RuboCop (Ruby) and ESLint (JS/Vue)
     # No separate fix-whitespace needed
     yaml-syntax:
@@ -30,8 +30,8 @@ pre-commit:
       run: ruby -e "require 'json'; ARGV.each { |f| JSON.parse(File.read(f)) }" {staged_files}
     openapi-bundle-check:
       glob: "doc/openapi/**/*.{yaml,yml}"
-      run: yarn openapi:bundle && git diff --exit-code doc/openapi.yaml && yarn openapi:lint
-      fail_text: "OpenAPI bundle is stale or invalid. Run: yarn openapi:bundle && yarn openapi:lint, then git add doc/openapi.yaml"
+      run: npm run openapi:bundle && git diff --exit-code doc/openapi.yaml && npm run openapi:lint
+      fail_text: "OpenAPI bundle is stale or invalid. Run: npm run openapi:bundle && npm run openapi:lint, then git add doc/openapi.yaml"
     merge-conflicts:
       run: git diff --staged --check
 
@@ -54,23 +54,32 @@ pre-push:
       run: bundle exec rubocop --display-cop-names --force-exclusion
     eslint:
       glob: "*.{js,vue}"
-      run: yarn lint:ci
+      run: npm run lint:ci
     brakeman:
       run: bundle exec brakeman --quiet --no-pager
     openapi-bundle-check:
-      run: yarn openapi:bundle && git diff --exit-code doc/openapi.yaml && yarn openapi:lint
-      fail_text: "OpenAPI bundle is stale or invalid. Run: yarn openapi:bundle && yarn openapi:lint, then git add doc/openapi.yaml"
+      run: npm run openapi:bundle && git diff --exit-code doc/openapi.yaml && npm run openapi:lint
+      fail_text: "OpenAPI bundle is stale or invalid. Run: npm run openapi:bundle && npm run openapi:lint, then git add doc/openapi.yaml"
 
 post-checkout:
   commands:
     bundle-install:
       run: bundle check || bundle install
-    yarn-install:
-      run: yarn install --immutable 2>/dev/null || yarn install
+    # The same line as in docker-compose.dev.yml. npm ci always empties
+    # node_modules, so it runs only when a file that decides about the packages is
+    # newer than the last finished install; npm writes .package-lock.json at the
+    # end of one. An install that failed is repeated. npm ci never changes the
+    # lockfile: it fails when package.json and package-lock.json disagree.
+    npm-install:
+      run: 'stat package.json package-lock.json .npmrc >/dev/null && { [ node_modules/.package-lock.json -nt package-lock.json ] && [ node_modules/.package-lock.json -nt package.json ] && [ node_modules/.package-lock.json -nt .npmrc ] || npm ci --strict-allow-scripts; }'
+    docs-npm-install:
+      run: 'cd docs && stat package.json package-lock.json .npmrc >/dev/null && { [ node_modules/.package-lock.json -nt package-lock.json ] && [ node_modules/.package-lock.json -nt package.json ] && [ node_modules/.package-lock.json -nt .npmrc ] || npm ci --strict-allow-scripts; }'
 
 post-merge:
   commands:
     bundle-install:
       run: bundle check || bundle install
-    yarn-install:
-      run: yarn install --immutable 2>/dev/null || yarn install
+    npm-install:
+      run: 'stat package.json package-lock.json .npmrc >/dev/null && { [ node_modules/.package-lock.json -nt package-lock.json ] && [ node_modules/.package-lock.json -nt package.json ] && [ node_modules/.package-lock.json -nt .npmrc ] || npm ci --strict-allow-scripts; }'
+    docs-npm-install:
+      run: 'cd docs && stat package.json package-lock.json .npmrc >/dev/null && { [ node_modules/.package-lock.json -nt package-lock.json ] && [ node_modules/.package-lock.json -nt package.json ] && [ node_modules/.package-lock.json -nt .npmrc ] || npm ci --strict-allow-scripts; }'

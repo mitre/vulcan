@@ -5,15 +5,13 @@
 #   Ruby  - .ruby-version (the Gemfile's `ruby` line must match it)
 #   Node  - .nvmrc (the Active LTS line; mise.lock pins the release, moved
 #           with `mise lock --bump node`)
-#   Yarn  - packageManager in package.json
+#   npm   - the one Node brings
 # Setup: install mise (https://mise.jdx.dev), then `mise trust && mise install`.
 min_version = "2026.11.5"
 
 [settings]
-idiomatic_version_file_enable_tools = ["ruby", "node", "yarn"]
+idiomatic_version_file_enable_tools = ["ruby", "node"]
+# npm reads the Node.js release line in package.json (devEngines); mise keeps to
+# .nvmrc, whose entry mise.lock records.
+idiomatic_version_file_disable_files = ["node:package.json"]
 lockfile = true
-
-# Yarn's release archives through aqua, so mise.lock records their checksums;
-# the registry default for yarn records none.
-[tool_alias]
-yarn = "aqua:yarnpkg/berry"

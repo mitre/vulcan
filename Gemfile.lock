@@ -393,7 +393,7 @@ GEM
       ffi (>= 1.15.5)
     mixlib-shellout (3.4.10)
       chef-utils
-    msgpack (1.8.7)
+    msgpack (1.8.8)
     multi_xml (0.9.1)
       bigdecimal (>= 3.1, < 5)
     multipart-post (2.4.1)

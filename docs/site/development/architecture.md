@@ -188,7 +188,7 @@ See [Authorization Architecture](authorization.md) for details.
 > **Abridged.** This shows only the stage graph of the production
 > `Dockerfile` — the `FROM` lines and what each stage is for. Every stage's
 > actual contents are elided: the digest-pinned base image, the Ruby source
-> download and configure flags, jemalloc, the gem and Yarn installs, the asset
+> download and configure flags, jemalloc, the gem and npm installs, the asset
 > precompile, the non-root runtime user and the healthcheck. Read the repo's
 > `Dockerfile` for the build itself; this block is a map, not a copy.
 

@@ -8,7 +8,7 @@ module Vulcan
   #   - Rails config (config/initializers/version.rb)
   #   - Health check endpoint
   #   - Frontend (passed via layout data attributes)
-  #   - release-please (bumps this file on release)
+  #   - rake version:sync (writes it to package.json and package-lock.json)
   #
   # The VERSION file contains the semver with a 'v' prefix (e.g., "v2.3.1").
   # This constant strips the prefix for clean programmatic use.

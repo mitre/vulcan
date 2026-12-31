@@ -67,20 +67,20 @@ VULCAN_ADMIN_EMAIL=newadmin@example.com bundle exec rails db:prepare
 ### "Module not found" or blank page after update
 
 ```bash
-yarn install
-yarn build
+npm ci
+npm run build
 # If using dev server:
 foreman start -f Procfile.dev
 ```
 
 ### esbuild watch not picking up changes
 
-HAML template changes require a server restart. Vue component changes should be picked up by `yarn build:watch`. If not:
+HAML template changes require a server restart. Vue component changes should be picked up by `npm run build:watch`. If not:
 
 ```bash
 # Kill any stale watch processes
 pkill -f esbuild
-yarn build:watch
+npm run build:watch
 ```
 
 ## Docker
@@ -128,11 +128,12 @@ heroku run du -sh */ --app your-app
 
 ### Review app database issues
 
-Review apps use `db:schema:load` (not `db:migrate`). If schema is out of date:
+A review app loads the schema once, with `db:schema:load` after its first deploy. Later deploys run
+`db:migrate`. If its schema is still out of date:
 ```bash
 # Destroy and recreate the review app
-heroku reviewapps:disable --app your-pipeline
-heroku reviewapps:enable --app your-pipeline
+heroku apps:destroy -a name-of-the-review-app
+heroku reviewapps:create -p your-pipeline -b your-branch --wait
 ```
 
 ## Performance

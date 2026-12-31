@@ -24,7 +24,7 @@ No workflow has a `push: tags:` trigger. `git push origin v2.5.0` fires zero wor
 ### What is **not** automated
 
 - Choosing the version.
-- Editing any version file. No bot touches `VERSION`, `package.json`, the docs, or `CHANGELOG.md`.
+- Editing any version file. No bot touches `VERSION`, `package.json`, `package-lock.json`, the docs, or `CHANGELOG.md`.
 - Writing `CHANGELOG.md` entries or the release-notes page. Both are hand-authored prose. No workflow invokes git-cliff; `cliff.toml` is a local drafting aid only (see [Drafting the changelog](#drafting-the-changelog)).
 - Creating the GitHub Release or its body text.
 - Merging the Iron Bank merge request. A human on the repo1 side does that.
@@ -33,12 +33,12 @@ No workflow has a `push: tags:` trigger. `git push origin v2.5.0` fires zero wor
 
 | File | Trigger | Purpose |
 |------|---------|---------|
-| `ci.yml` | push to `master`, pull requests | Lint, security scans, frontend + backend test shards, SonarCloud. **Has no release trigger and does not build images.** |
+| `ci.yml` | push to `master`, pull requests | Lint, security scans, frontend + backend test shards, and a test build of the production image for `linux/amd64`. SonarCloud analyses the repository on its own. **Has no release trigger and does not publish images.** |
 | `push-to-docker.yml` | `release: published` only | Verifies the tag, then publishes the stable image and the Iron Bank merge request. |
 | `push-to-docker-main.yml` | push to `master`, `workflow_dispatch` | Publishes the bleeding-edge image (`<git-sha>` + `latest`) and a merge request against the same `vulcan` repo1 project that `push-to-docker.yml` uses. Builds on the free emulated driver (~65 min), so routine master pushes never spend shared Build Cloud minutes; superseded pushes are cancelled. |
 | `.github/actions/build-and-push` | called by both | Composite action: sets up QEMU or Build Cloud, and runs `docker buildx bake` for both architectures. |
 | `.github/actions/update-ironbank` | called by both | Composite action: resolves the per-architecture digests and opens the repo1 issue and merge request. |
-| `docs.yml` | push to `master` touching `docs/`, pull requests, `workflow_dispatch` | Builds and deploys the VitePress site to GitHub Pages. |
+| `docs.yml` | push to `master` (or `main`) or pull request that touches the documentation, `workflow_dispatch` | Builds the VitePress site. Only a push deploys it to GitHub Pages. |
 | `dependabot.yml` | `pull_request_target` | Auto-approves and merges Dependabot pull requests. |
 
 ## Prerequisites
@@ -117,18 +117,18 @@ git checkout -b release/v2.5.0
 
 ### 3. Bump the version files
 
-`VERSION` is the single source of truth. Edit it, then sync the derived file:
+`VERSION` is the single source of truth. Edit it, then sync the derived files:
 
 ```bash
 echo "v2.5.0" > VERSION
-bundle exec rake version:sync          # rewrites package.json
+bundle exec rake version:sync          # rewrites package.json and package-lock.json
 ```
 
 `lib/vulcan/version.rb` reads `VERSION` at load time and strips the `v` prefix, so `Vulcan::VERSION == "2.5.0"`. **It needs no edit.**
 
-### 4. Update the four docs version surfaces
+### 4. Update the version in the documents
 
-`spec/config/docs_version_consistency_spec.rb` compares every "latest release" surface in the docs against `Vulcan::VERSION`. Bumping `VERSION` without these four edits turns four examples red, so CI fails on your bump commit.
+`spec/config/docs_version_consistency_spec.rb` compares every place below with `Vulcan::VERSION`. Bumping `VERSION` without these edits turns its examples red, so CI fails on your bump commit.
 
 | # | File | What to change |
 |---|------|----------------|
@@ -136,6 +136,8 @@ bundle exec rake version:sync          # rewrites package.json
 | 2 | `docs/site/release-notes/index.md` | Move the old entry from `## Current Release` down into `## Previous Releases`, and add the new `- **[v2.5.0](v2.5.0)** — …` bullet under `## Current Release`. |
 | 3 | `docs/.vitepress/config.mjs` | In the version nav dropdown (around line 219): change `text: "v2.4.2"` to `text: "v2.5.0"`, repoint `{ text: "Release Notes", link: "/release-notes/v2.5.0" }`, and insert the previous version as its own item below it. |
 | 4 | `docs/site/release-notes/v2.5.0.md` | **Create this page.** The spec asserts `docs/site/release-notes/v<version>.md` exists. Copy the structure of the previous release's page. |
+| 5 | `README.md` | The `### Latest Release` line: the version in the text and in the link. |
+| 6 | `doc/openapi/` | `info.version` in `openapi.yaml`, and the example in `paths/api_version.yaml` and in `components/schemas/VersionResponse.yaml`. Then run `npm run openapi:bundle`, which writes `doc/openapi.yaml`. |
 
 Verify before pushing:
 
@@ -180,11 +182,14 @@ Treat the output as raw material. Bare commit subjects are not release notes; re
 ### 6. Open the bump PR and merge it
 
 ```bash
-git add VERSION package.json CHANGELOG.md \
+git add VERSION package.json package-lock.json CHANGELOG.md \
         docs/site/index.md \
         docs/site/release-notes/index.md \
         docs/site/release-notes/v2.5.0.md \
-        docs/.vitepress/config.mjs
+        docs/.vitepress/config.mjs \
+        README.md doc/openapi.yaml doc/openapi/openapi.yaml \
+        doc/openapi/paths/api_version.yaml \
+        doc/openapi/components/schemas/VersionResponse.yaml
 git commit -s -m "chore: bump version to v2.5.0"
 git push origin release/v2.5.0
 ```
@@ -359,10 +364,10 @@ git commit -s -m "fix: correct critical issue in rule export"
 # bump, as in steps 3-5 above
 echo "v2.5.1" > VERSION
 bundle exec rake version:sync
-# ... edit the four docs surfaces, CHANGELOG.md, and
+# ... edit the places of step 4 and CHANGELOG.md, and
 # ... create docs/site/release-notes/v2.5.1.md
 
-git add VERSION package.json CHANGELOG.md docs/
+git add VERSION package.json package-lock.json CHANGELOG.md README.md doc/openapi.yaml doc/openapi/ docs/
 git commit -s -m "chore: bump version to v2.5.1"
 git push origin hotfix/v2.5.1
 ```
@@ -375,9 +380,12 @@ Open the PR, merge to `master`, wait for green CI, then publish the release as i
 |------|-------------------|-------------|
 | `VERSION` | **You edit it.** Single source of truth, `v`-prefixed. | — |
 | `package.json` | `bundle exec rake version:sync` | `version_spec.rb` |
+| `package-lock.json` | `bundle exec rake version:sync` | `version_spec.rb` |
 | `lib/vulcan/version.rb` | Reads `VERSION` at load, strips the `v`. No edit needed. | `version_spec.rb` |
 | `CHANGELOG.md` | **You write it.** | Not enforced — check it yourself |
 | `docs/site/index.md` | **You edit it.** | `docs_version_consistency_spec.rb` |
 | `docs/site/release-notes/index.md` | **You edit it.** | `docs_version_consistency_spec.rb` |
 | `docs/.vitepress/config.mjs` | **You edit it.** | `docs_version_consistency_spec.rb` |
 | `docs/site/release-notes/v<version>.md` | **You create it.** | `docs_version_consistency_spec.rb` |
+| `README.md` | **You edit it.** | `docs_version_consistency_spec.rb` |
+| `doc/openapi/` | **You edit it,** then `npm run openapi:bundle`. | `docs_version_consistency_spec.rb` |

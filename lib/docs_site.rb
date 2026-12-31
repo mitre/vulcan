@@ -25,19 +25,20 @@ module DocsSite
   # what an image build is — that file does not exist yet and the documentation
   # build dies on the import. This runs from the application root, where the
   # script and the specification sources live.
-  SPEC_COMMAND = 'yarn openapi:docs'
+  SPEC_COMMAND = 'npm run openapi:docs'
 
   # Dependencies first: the documentation tree has its own manifest, and the
   # application's own install does not reach into it.
   BUILD_COMMANDS = [
-    'yarn install --immutable',
-    'yarn build'
+    'npm ci --strict-allow-scripts',
+    'npm run build'
   ].freeze
 
   class BuildError < StandardError; end
 
   class << self
     def build!(base: default_base)
+      require_own_package!
       run(SPEC_COMMAND, base, Rails.root)
       BUILD_COMMANDS.each { |command| run(command, base, build_directory) }
 
@@ -68,6 +69,13 @@ module DocsSite
     end
 
     private
+
+    # npm takes a package from a folder above when it finds none in this one. It
+    # would build the application in place of the site, and report success.
+    def require_own_package!
+      manifest = build_directory.join('package.json')
+      raise BuildError, "documentation site build failed: #{manifest} is missing" unless manifest.file?
+    end
 
     # A failed documentation build has to stop the run it is part of. Asset
     # precompilation reporting success over a site that never built is how an

@@ -81,36 +81,3 @@ specifiers = ["3.4.13"]
 [tools.ruby."platforms.windows-x64"]
 checksum = "sha256:228d698c2311dee6207017634faac64a07b7208cdc7a6a50972c4b19d9153a42"
 url = "https://github.com/oneclick/rubyinstaller2/releases/download/RubyInstaller-3.4.13-1/rubyinstaller-3.4.13-1-x64.7z"
-
-[[tools.yarn]]
-version = "4.18.1"
-backend = "aqua:yarnpkg/berry"
-specifiers = ["4.18.1"]
-
-[tools.yarn."platforms.linux-arm64"]
-checksum = "sha256:a28ad591febb769f939c11f82f89bacad0b0fac0c884d3b78fa2aaaee970907e"
-url = "https://repo.yarnpkg.com/4.18.1/packages/yarnpkg-cli/bin/yarn.js"
-
-[tools.yarn."platforms.linux-arm64-musl"]
-checksum = "sha256:a28ad591febb769f939c11f82f89bacad0b0fac0c884d3b78fa2aaaee970907e"
-url = "https://repo.yarnpkg.com/4.18.1/packages/yarnpkg-cli/bin/yarn.js"
-
-[tools.yarn."platforms.linux-x64"]
-checksum = "sha256:a28ad591febb769f939c11f82f89bacad0b0fac0c884d3b78fa2aaaee970907e"
-url = "https://repo.yarnpkg.com/4.18.1/packages/yarnpkg-cli/bin/yarn.js"
-
-[tools.yarn."platforms.linux-x64-musl"]
-checksum = "sha256:a28ad591febb769f939c11f82f89bacad0b0fac0c884d3b78fa2aaaee970907e"
-url = "https://repo.yarnpkg.com/4.18.1/packages/yarnpkg-cli/bin/yarn.js"
-
-[tools.yarn."platforms.macos-arm64"]
-checksum = "sha256:a28ad591febb769f939c11f82f89bacad0b0fac0c884d3b78fa2aaaee970907e"
-url = "https://repo.yarnpkg.com/4.18.1/packages/yarnpkg-cli/bin/yarn.js"
-
-[tools.yarn."platforms.macos-x64"]
-checksum = "sha256:a28ad591febb769f939c11f82f89bacad0b0fac0c884d3b78fa2aaaee970907e"
-url = "https://repo.yarnpkg.com/4.18.1/packages/yarnpkg-cli/bin/yarn.js"
-
-[tools.yarn."platforms.windows-x64"]
-checksum = "sha256:a28ad591febb769f939c11f82f89bacad0b0fac0c884d3b78fa2aaaee970907e"
-url = "https://repo.yarnpkg.com/4.18.1/packages/yarnpkg-cli/bin/yarn.js"

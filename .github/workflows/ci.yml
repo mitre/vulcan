@@ -3,24 +3,30 @@ name: CI
 on:
   push:
     branches: [master]
-    paths-ignore:
-      - 'docs/**'
-      - '*.md'
-      - 'LICENSE'
-      - '.github/workflows/docs.yml'
-      - '.github/workflows/push-to-docker.yml'
-      - '.github/workflows/push-to-docker-main.yml'
-      - '.github/workflows/dependabot.yml'
+    # The last pattern that matches decides. The packages and the configuration
+    # of the documentation site and every workflow are checked here too.
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!*.md'
+      - '!LICENSE'
+      - 'docs/.vitepress/**'
+      - 'docs/package.json'
+      - 'docs/package-lock.json'
+      - 'docs/.npmrc'
   pull_request:
     branches: [master]
-    paths-ignore:
-      - 'docs/**'
-      - '*.md'
-      - 'LICENSE'
-      - '.github/workflows/docs.yml'
-      - '.github/workflows/push-to-docker.yml'
-      - '.github/workflows/push-to-docker-main.yml'
-      - '.github/workflows/dependabot.yml'
+    # The last pattern that matches decides. The packages and the configuration
+    # of the documentation site and every workflow are checked here too.
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!*.md'
+      - '!LICENSE'
+      - 'docs/.vitepress/**'
+      - 'docs/package.json'
+      - 'docs/package-lock.json'
+      - 'docs/.npmrc'
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
@@ -41,7 +47,7 @@ jobs:
       - name: RuboCop
         run: bundle exec rubocop --parallel
       - name: ESLint
-        run: yarn lint:ci
+        run: npm run lint:ci
       - name: Brakeman
         run: bundle exec brakeman -q --no-pager
       - name: Bundle Audit
@@ -61,7 +67,7 @@ jobs:
         with:
           ruby: 'false'
       - name: Vitest with coverage
-        run: yarn test:unit --coverage
+        run: npm run test:unit -- --coverage
       - name: Upload frontend coverage
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
@@ -133,8 +139,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
-      # Ruby, Node.js and Yarn from mise.lock; also installs libpq-dev, the gem
-      # bundle and the Yarn dependencies.
+      # Ruby and Node.js from mise.lock; also installs libpq-dev, the gem bundle
+      # and the npm packages.
       - uses: ./.github/actions/setup-toolchain
 
       - name: Cache JS build
@@ -142,10 +148,10 @@ jobs:
         id: js-cache
         with:
           path: app/assets/builds
-          key: js-build-${{ hashFiles('app/javascript/**', 'yarn.lock', 'esbuild.config.js', 'package.json') }}
+          key: js-build-${{ hashFiles('app/javascript/**', 'package-lock.json', 'esbuild.config.js', 'package.json') }}
       - name: Build JavaScript assets
         if: steps.js-cache.outputs.cache-hit != 'true'
-        run: yarn build
+        run: npm run build
 
       # The docs serving specs read real files from the built documentation
       # site — a runner without one errors on every docs example, and a suite
@@ -158,7 +164,7 @@ jobs:
         id: docs-cache
         with:
           path: docs/.vitepress/dist
-          key: docs-build-${{ hashFiles('docs/**/*.md', 'docs/.vitepress/**', 'docs/package.json', 'docs/yarn.lock', 'doc/openapi/**') }}
+          key: docs-build-${{ hashFiles('docs/site/**', 'docs/.vitepress/**', 'docs/package.json', 'docs/package-lock.json', 'doc/openapi/**', 'doc/openapi.yaml', 'package.json', 'package-lock.json', 'lib/docs_site.rb', 'lib/tasks/docs_site.rake', 'redocly.yaml', 'mise.lock', '.npmrc', 'docs/.npmrc') }}
       - name: Build documentation site
         if: steps.docs-cache.outputs.cache-hit != 'true'
         run: bundle exec rails docs:build
@@ -231,10 +237,10 @@ jobs:
         id: js-cache
         with:
           path: app/assets/builds
-          key: js-build-${{ hashFiles('app/javascript/**', 'yarn.lock', 'esbuild.config.js', 'package.json') }}
+          key: js-build-${{ hashFiles('app/javascript/**', 'package-lock.json', 'esbuild.config.js', 'package.json') }}
       - name: Build JavaScript assets
         if: steps.js-cache.outputs.cache-hit != 'true'
-        run: yarn build
+        run: npm run build
 
       - name: Setup database
         run: |
@@ -416,7 +422,7 @@ jobs:
       - name: Check all jobs passed
         run: |
           results='${{ toJSON(needs.*.result) }}'
-          if echo "$results" | grep -qE '"(failure|cancelled|skipped)"'; then
+          if grep -qE '"(failure|cancelled|skipped)"' <<< "$results"; then
             echo "::error::One or more CI jobs failed, were cancelled, or were skipped"
             exit 1
           fi

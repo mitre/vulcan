@@ -567,8 +567,11 @@ spec:
    ```
 
 2. **Asset Compilation Issues**
+
+   The assets are compiled into the image when it is built, and the image has no Node.js, so they cannot be
+   compiled in a running pod. Deploy an image that was built completely:
    ```bash
-   kubectl exec -n vulcan deployment/vulcan-web -- rails assets:precompile
+   kubectl set image -n vulcan deployment/vulcan-web vulcan-web=mitre/vulcan:<version>
    ```
 
 3. **Migration Pending**

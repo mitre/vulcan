@@ -41,7 +41,7 @@ RSpec.describe 'docs:build' do
       described_class.build!
 
       expect(calls.pluck(:command))
-        .to eq(['yarn openapi:docs', 'yarn install --immutable', 'yarn build'])
+        .to eq(['npm run openapi:docs', 'npm ci --strict-allow-scripts', 'npm run build'])
     end
 
     # The site configuration hard-imports the bundled OpenAPI description, which
@@ -53,17 +53,19 @@ RSpec.describe 'docs:build' do
 
       described_class.build!
 
-      generate = calls.find { |call| call[:command] == 'yarn openapi:docs' }
+      generate = calls.find { |call| call[:command] == 'npm run openapi:docs' }
       expect(generate[:chdir]).to eq(Rails.root.to_s)
     end
 
-    it 'runs the site build inside the documentation directory' do
+    it 'installs and builds inside the documentation directory' do
       calls = stub_build
 
       described_class.build!
 
-      site_build = calls.find { |call| call[:command] == 'yarn build' }
-      expect(site_build[:chdir]).to eq(Rails.root.join('docs').to_s)
+      ['npm ci --strict-allow-scripts', 'npm run build'].each do |command|
+        call = calls.find { |recorded| recorded[:command] == command }
+        expect(call[:chdir]).to eq(Rails.root.join('docs').to_s), command
+      end
     end
 
     it 'builds under the in-app target and base path' do
@@ -89,31 +91,44 @@ RSpec.describe 'docs:build' do
     # Each step is named explicitly, so these say which failure they describe
     # rather than depending on how many commands happen to run before it.
     it 'raises when the specification cannot be generated' do
-      stub_build(failing: 'yarn openapi:docs')
+      stub_build(failing: 'npm run openapi:docs')
 
       expect { described_class.build! }
-        .to raise_error(DocsSite::BuildError, /yarn openapi:docs/)
+        .to raise_error(DocsSite::BuildError, /npm run openapi:docs/)
     end
 
     it 'raises when the dependency install exits non-zero' do
-      stub_build(failing: 'yarn install --immutable')
+      stub_build(failing: 'npm ci --strict-allow-scripts')
 
       expect { described_class.build! }
-        .to raise_error(DocsSite::BuildError, /yarn install/)
+        .to raise_error(DocsSite::BuildError, /npm ci/)
     end
 
     it 'raises when the site build exits non-zero rather than continuing' do
-      stub_build(failing: 'yarn build')
+      stub_build(failing: 'npm run build')
 
       expect { described_class.build! }
-        .to raise_error(DocsSite::BuildError, /yarn build/)
+        .to raise_error(DocsSite::BuildError, /npm run build/)
+    end
+
+    # npm takes a package from a folder above when it finds none in this one. It
+    # would build the application here, and report success.
+    it 'raises when the documentation has no package of its own' do
+      calls = stub_build
+
+      Dir.mktmpdir do |dir|
+        allow(described_class).to receive(:build_directory).and_return(Pathname(dir))
+
+        expect { described_class.build! }.to raise_error(DocsSite::BuildError, /package\.json/)
+      end
+      expect(calls).to be_empty
     end
 
     it 'stops at the first failing step instead of running the rest' do
-      calls = stub_build(failing: 'yarn openapi:docs')
+      calls = stub_build(failing: 'npm run openapi:docs')
 
       expect { described_class.build! }.to raise_error(DocsSite::BuildError)
-      expect(calls.pluck(:command)).to eq(['yarn openapi:docs'])
+      expect(calls.pluck(:command)).to eq(['npm run openapi:docs'])
     end
 
     # Pins the relationship the image prune and the serving controller both

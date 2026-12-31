@@ -4,14 +4,13 @@ Testing guide for Vulcan's Pinia stores, composables, and components that use th
 
 ## Dependencies
 
-```bash
-yarn add -D @pinia/testing
-```
+`@pinia/testing` is in `devDependencies`, so `npm ci` installs it. Vulcan uses its 0.1 line, the one that
+works with Pinia 2.
 
 ## Test Infrastructure
 
 Vulcan uses:
-- **Vitest 4.x** with jsdom environment
+- **Vitest 5** with jsdom environment
 - **@vue/test-utils v1** (Vue 2 compatible)
 - **localVue** pattern via `spec/javascript/testHelper.js`
 - **setup.js** for global BootstrapVue, CSRF mock, localStorage polyfill

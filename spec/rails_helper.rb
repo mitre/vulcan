@@ -48,7 +48,7 @@ unless assets_dir.exist? && assets_dir.glob('*.js').any?
 
     Tests require compiled JavaScript assets. Please run:
 
-        yarn install --immutable && yarn build
+        npm ci --strict-allow-scripts && npm run build
 
     Or run the full setup:
 

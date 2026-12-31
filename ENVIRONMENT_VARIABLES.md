@@ -75,7 +75,7 @@ Vulcan provides multiple ways to create the initial admin user. These are evalua
 | Variable | Description | Default | Example |
 |----------|-------------|---------|---------|
 | `VULCAN_ADMIN_EMAIL` | Email for auto-created admin user | - | `admin@example.com` |
-| `VULCAN_ADMIN_PASSWORD` | Password for auto-created admin user | Auto-generated | `SecurePass123!` |
+| `VULCAN_ADMIN_PASSWORD` | Password for auto-created admin user. It has to meet the [password policy](#password-policy), or no admin is created | Auto-generated | 15 characters or more, with two each of upper case, lower case, digits and special characters |
 | `VULCAN_FIRST_USER_ADMIN` | First registered user becomes admin | `true` | `true` or `false` |
 
 **Priority Order:**
@@ -114,7 +114,7 @@ If no admin user exists (i.e., `VULCAN_ADMIN_EMAIL` was not set), a fallback dem
 
 | Variable | Description | Default | Example |
 |----------|-------------|---------|---------|
-| `VULCAN_SEED_ADMIN_PASSWORD` | Password for every seeded demo account (admin, viewer, author, reviewer) | `12qwaszx!@QWASZX` | `SecurePass123!` |
+| `VULCAN_SEED_ADMIN_PASSWORD` | Password for every seeded demo account (admin, viewer, author, reviewer). It has to meet the [password policy](#password-policy), or seeding stops | `12qwaszx!@QWASZX` | 15 characters or more, with two each of upper case, lower case, digits and special characters |
 
 If an admin already exists from `admin:bootstrap`, the demo admin is skipped and only sample projects/users are created.
 
@@ -470,7 +470,8 @@ Vulcan's production environment already logs to stdout, so the orchestration pla
 | `RAILS_ENV` | Rails environment | `development` | `production` |
 | `RAILS_FORCE_SSL` | Force HTTPS redirects. Rails defaults this to `true`, but `docker-compose.yml` overrides it to `false` for the HTTP quickstart; set it to `true` in `.env` once a reverse proxy terminates TLS. | `true` (Rails), `false` (compose) | `true` |
 | `RAILS_MAX_THREADS` | Puma threads per process and the matching DB connection pool size | `3` | `10` |
-| `WEB_CONCURRENCY` | Puma worker processes. Read by Puma itself, not by `config/puma.rb` — see the sizing note below. | `0` (single process) | `2` |
+| `WEB_CONCURRENCY` | Puma worker processes, read by `config/puma.rb` — see the sizing note below. | `0` (single process) | `2` |
+| `JEMALLOC_ENABLED` | Heroku only: turns on jemalloc, a memory allocator that keeps Ruby's memory lower. Read by the jemalloc buildpack, not by Vulcan. The container image has jemalloc built in. | - | `true` |
 | `RAILS_LOG_LEVEL` | Production log verbosity | `info` | `debug` |
 | `PIDFILE` | Puma pidfile path (unset = no pidfile) | - | `tmp/pids/server.pid` |
 | `SOLID_QUEUE_IN_PUMA` | Run the Solid Queue worker inside the Puma process | - | `true` |
@@ -478,10 +479,9 @@ Vulcan's production environment already logs to stdout, so the orchestration pla
 
 ### Sizing `WEB_CONCURRENCY`
 
-`config/puma.rb` never calls `workers`, so it is easy to assume the variable
-does nothing. It is Puma's own default that reads it
-(`workers = ENV['WEB_CONCURRENCY']`, 0 when unset), and any value above 1 also
-turns on `preload_app`. So:
+`config/puma.rb` starts this many worker processes. Unset or `0` runs a single
+process; any higher number starts workers and preloads the application for them.
+So:
 
 - A bare `docker run` of the image gets a single Puma process, because nothing
   in the image sets the variable.
@@ -489,8 +489,8 @@ turns on `preload_app`. So:
   `WEB_CONCURRENCY=2`, and `docker-compose.yml` loads `.env` into the web
   service, so a deployment built from the template boots in cluster mode with
   two preloaded workers.
-- Heroku review apps from `app.json` get the same two workers, on a 512 MB
-  `basic` dyno.
+- Heroku apps created from `app.json`, review apps included, run a single
+  process: two workers do not fit into the 512 MB of a `basic` dyno.
 
 The consequence to plan for is connections and memory, not throughput:
 `config/database.yml` derives `pool` from `RAILS_MAX_THREADS` **per process**.

@@ -111,7 +111,7 @@ target "production-multiarch" {
 // No cache-from / cache-to, unlike the `ci` target below: a mode=max export of
 // this two-architecture image runs to several GB, and the repo already sits at
 // 9.57 GB of GitHub's 10 GB cache ceiling, so it would evict ci.yml's gem and
-// yarn caches on every push. Revisit if that footprint shrinks.
+// npm caches on every push. Revisit if that footprint shrinks.
 
 target "registry" {
   inherits = ["production-multiarch"]

@@ -22,8 +22,8 @@
       "value": "production"
     },
     "WEB_CONCURRENCY": {
-      "description": "Puma worker processes. Each worker opens its own connection pool of RAILS_MAX_THREADS connections, and more than one worker also enables preload_app, so 2 workers x 5 threads = 10 database connections and roughly double the memory of a single process.",
-      "value": "2"
+      "description": "Puma worker processes. 0 runs Vulcan as one process, which is what fits into the 512 MB of a basic dyno: with 2 workers it needed about 820 MB under load. Raise it only with a larger dyno.",
+      "value": "0"
     },
     "RAILS_MAX_THREADS": {
       "description": "Puma threads per worker, and the Active Record connection pool size per process.",
@@ -40,10 +40,30 @@
       "size": "basic"
     }
   },
+  "addons": ["heroku-postgresql:essential-0"],
   "environments": {
     "review": {
       "addons": ["heroku-postgresql:essential-0"],
       "env": {
+        "SECRET_KEY_BASE": {
+          "description": "A secret key for verifying the integrity of signed cookies.",
+          "generator": "secret"
+        },
+        "RAILS_ENV": {
+          "value": "production"
+        },
+        "WEB_CONCURRENCY": {
+          "description": "Puma worker processes. 0 runs Vulcan as one process, which is what fits into the 512 MB of a basic dyno: with 2 workers it needed about 820 MB under load. Raise it only with a larger dyno.",
+          "value": "0"
+        },
+        "RAILS_MAX_THREADS": {
+          "description": "Puma threads per worker, and the Active Record connection pool size per process.",
+          "value": "5"
+        },
+        "JEMALLOC_ENABLED": {
+          "description": "Enable jemalloc for better memory management (20-40% reduction).",
+          "value": "true"
+        },
         "VULCAN_FIRST_USER_ADMIN": {
           "value": "true"
         },

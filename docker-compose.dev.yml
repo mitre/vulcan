@@ -67,18 +67,23 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # npm writes node_modules/.package-lock.json at the end of an install.
+    # Check the inputs first because Bash treats a missing file as older.
     # Setup steps run sequentially in the foreground; `bash -e` aborts the
     # container if any of them fail, so a failed db:prepare surfaces as a dead
     # container instead of a booted server that raises PendingMigrationError on
     # every request. Only the asset watcher is backgrounded — `;` separators
-    # scope the trailing `&` to `yarn build:watch` alone. `exec` hands PID 1 to
+    # scope the trailing `&` to the watcher alone. `exec` hands PID 1 to
     # Puma so docker stop/Ctrl-C signals reach it directly.
     command: >
       bash -ec "rm -f tmp/pids/server.pid;
       bin/rails db:prepare;
-      yarn install --immutable;
-      yarn build;
-      yarn build:watch &
+      stat package.json package-lock.json .npmrc >/dev/null;
+      [ node_modules/.package-lock.json -nt package-lock.json ] &&
+      [ node_modules/.package-lock.json -nt package.json ] &&
+      [ node_modules/.package-lock.json -nt .npmrc ] || npm ci --strict-allow-scripts;
+      npm run build;
+      npm run build:watch &
       exec bundle exec rails server -b 0.0.0.0 -p 3000"
 
 volumes:

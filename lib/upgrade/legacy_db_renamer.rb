@@ -3,6 +3,7 @@
 require 'bundler/setup'
 require 'pg'
 require 'yaml'
+require_relative 'database_address'
 
 module Upgrade
   # Renames legacy Vulcan databases to standardized names.
@@ -17,14 +18,7 @@ module Upgrade
     UPGRADE_PATH = File.expand_path('../../config/upgrade_path.yml', __dir__)
 
     def self.from_env(manifest_path: UPGRADE_PATH)
-      pairs = extract_rename_pairs(manifest_path)
-      new(
-        pairs,
-        host: ENV.fetch('DATABASE_HOST', '127.0.0.1'),
-        port: ENV.fetch('DATABASE_PORT', '5432').to_i,
-        user: ENV.fetch('POSTGRES_USER', 'postgres'),
-        password: ENV.fetch('POSTGRES_PASSWORD', 'postgres')
-      )
+      new(extract_rename_pairs(manifest_path), **DatabaseAddress.read)
     end
 
     def self.extract_rename_pairs(manifest_path)

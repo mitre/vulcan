@@ -40,11 +40,12 @@ Vulcan provides three ways to create the initial admin:
    ```bash
    # Add to .env
    VULCAN_ADMIN_EMAIL=admin@example.com
-   VULCAN_ADMIN_PASSWORD=SecurePassword123!
    VULCAN_FIRST_USER_ADMIN=false
    ```
    - Admin created automatically during `db:prepare`
-   - If password omitted, a secure random password is generated and logged
+   - A secure random password is generated and logged. To choose it yourself, set `VULCAN_ADMIN_PASSWORD`. It
+     has to meet the [password policy](/getting-started/environment-variables#password-policy); with a weaker
+     one no admin is created and the log says `Failed to create admin user`
 
 3. **Manual Rake Task**:
    ```bash
