@@ -270,8 +270,10 @@ All six decisions are in place, on the branch `chore/npm-move`. What differs fro
   script.
 * **The documentation site's build tools** moved to `dependencies` as well. The first trial had installed
   that site with an extra option, which hid that its build fails with `NODE_ENV=production`.
-* **The Git hooks** install only when a `package.json` or a lockfile changed, because `npm ci` empties
-  `node_modules` each time. They look at both packages.
+* **The Git hooks** install only when a `package.json` or a lockfile changed, or when the application's
+  `node_modules` is missing, because `npm ci` empties that folder each time. They look at both packages.
+* **The setup guide** does not ask to delete `node_modules` first, because `npm ci` does that. It says to
+  remove both folders only if an install still fails.
 * **`docs/.npmrc`** is new: npm reads the settings of the package it installs.
 * **`image-size` stays at 0.5.5.** npm had moved it because that version is marked deprecated.
 * **`bin/setup`** builds the documentation site, which the full RSpec suite needs.
