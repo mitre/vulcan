@@ -85,6 +85,18 @@ RSpec.describe 'application version' do
       end
     end
 
+    # npm reports success although it could not update the lockfile.
+    { 'cannot be read' => ->(lockfile) { lockfile.write('not json') }, 'is missing' => :delete.to_proc }
+      .each do |state, damage|
+      it "stops when the lockfile #{state}" do
+        in_copy_at('0.0.1') do |root|
+          damage.call(root.join('package-lock.json'))
+          expect { expect { Rake::Task['version:sync'].invoke }.to raise_error(RuntimeError, /package-lock\.json/) }
+            .to output.to_stdout_from_any_process
+        end
+      end
+    end
+
     it 'stops when npm cannot update the files' do
       in_copy_at('0.0.1') do |root|
         root.join('package.json').write('not json')
