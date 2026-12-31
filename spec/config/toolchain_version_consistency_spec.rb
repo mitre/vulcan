@@ -136,6 +136,63 @@ RSpec.describe 'Toolchain version consistency' do
     end
   end
 
+  # A line that installs the packages only when that is needed, run in a scratch
+  # folder with a stand-in for npm. npm empties node_modules first and writes
+  # .package-lock.json there last: a source file that is newer means that the
+  # packages are out of date, and without that file an install did not finish.
+  shared_examples 'an install when it is needed' do
+    def run_install(newer: nil, installed: true, missing: nil)
+      Dir.mktmpdir do |dir|
+        root = Pathname(dir)
+        root.join('bin').mkpath
+        root.join('bin/npm').write("#!/bin/sh\necho \"npm $* in $(basename \"$PWD\")\"\n")
+        root.join('bin/npm').chmod(0o755)
+        package = root.join('app', folder)
+        package.join('node_modules').mkpath
+        sources.excluding(missing).each { |file| touch(package.join(file), file == newer ? 60 : -60) }
+        touch(package.join('node_modules/.package-lock.json'), 0) if installed
+        Open3.capture2e({ 'PATH' => "#{root.join('bin')}:#{ENV.fetch('PATH')}" },
+                        *shell, install_line, chdir: root.join('app').to_s)
+      end
+    end
+
+    def installs?(**)
+      output, status = run_install(**)
+      expect(status).to be_success, output
+      output.include?("npm ci --strict-allow-scripts in #{folder == '.' ? 'app' : folder}")
+    end
+
+    def touch(path, seconds)
+      path.dirname.mkpath
+      path.write('')
+      time = Time.current.to_i + seconds
+      File.utime(time, time, path)
+    end
+
+    let(:sources) { %w[package.json package-lock.json .npmrc] }
+
+    it 'installs nothing when nothing changed' do
+      expect(installs?).to be(false)
+    end
+
+    it 'installs when there is no finished install' do
+      expect(installs?(installed: false)).to be(true)
+    end
+
+    it 'installs when any file that decides about the packages is newer' do
+      expect(sources.select { |file| installs?(newer: file) }).to eq(sources)
+    end
+
+    it 'stops when any required input is missing' do
+      sources.each do |file|
+        output, status = run_install(missing: file)
+        expect(status).not_to be_success, file
+        expect(output).to include(file)
+        expect(output).not_to include('npm ci')
+      end
+    end
+  end
+
   describe 'npm' do
     # The application and the documentation site are separate packages, each
     # with its own lockfile.
@@ -174,7 +231,7 @@ RSpec.describe 'Toolchain version consistency' do
         'the documentation build' => DocsSite::BUILD_COMMANDS,
         'the post-checkout hook' => hook_commands('post-checkout'),
         'the post-merge hook' => hook_commands('post-merge') }.transform_values do |lines|
-        lines.flat_map { |line| line.scan(/\bnpm (?:ci|clean-install|install|i|add|update)\b[^&|"')]*/).map(&:strip) }
+        lines.flat_map { |line| line.scan(/\bnpm (?:ci|clean-install|install|i|add|update)\b[^&|;"')]*/).map(&:strip) }
       end
     end
 
@@ -274,54 +331,17 @@ RSpec.describe 'Toolchain version consistency' do
       end
     end
 
-    # A hook that skipped one package would leave its lockfile unchecked.
-    it 'installs each package again when a checkout or a merge changes it' do
-      %w[post-checkout post-merge].each do |hook|
-        expect(hook_commands(hook)).to include(
-          %r{ -- package\.json package-lock\.json \.npmrc \|\| npm ci },
-          %r{ -- docs/package\.json docs/package-lock\.json docs/\.npmrc \|\| \(cd docs && npm ci }
-        ), hook
-      end
-    end
-
-    # Git names no previous commit for a new worktree, and `git diff` fails on
-    # that. A new worktree has no packages yet, so they are asked for first.
-    it 'looks for the installed packages before it compares commits' do
-      %w[post-checkout post-merge].each do |hook|
-        expect(hook_commands(hook)).to include(
-          %r{\A\[ -f node_modules/\.package-lock\.json \] && git diff },
-          %r{\A\[ -f docs/node_modules/\.package-lock\.json \] && git diff }
-        ), hook
-      end
-    end
-
-    # Runs a hook's own line in a scratch folder, with stand-ins for npm and for
-    # a git that finds no changed package file.
-    def hook_installs?(line, finished:)
-      Dir.mktmpdir do |dir|
-        root = Pathname(dir)
-        { 'npm' => 'echo "npm $*"', 'git' => 'exit 0' }.each do |name, script|
-          root.join('bin').mkpath
-          root.join('bin', name).write("#!/bin/sh\n#{script}\n")
-          root.join('bin', name).chmod(0o755)
+    [%w[post-checkout npm-install .], %w[post-checkout docs-npm-install docs],
+     %w[post-merge npm-install .], %w[post-merge docs-npm-install docs]].each do |hook, command, package|
+      describe "#{command} in the #{hook} hook" do
+        let(:folder) { package }
+        let(:shell) { %w[sh -c] }
+        let(:install_line) do
+          YAML.safe_load_file(Rails.root.join('lefthook.yml')).dig(hook, 'commands', command, 'run')
         end
-        %w[node_modules docs/node_modules].each do |folder|
-          root.join(folder).mkpath
-          root.join(folder, '.package-lock.json').write('{}') if finished
-        end
-        output, status = Open3.capture2e({ 'PATH' => "#{root.join('bin')}:#{ENV.fetch('PATH')}" }, 'sh', '-c', line, chdir: dir)
-        expect(status).to be_success, output
-        output.include?('npm ci --strict-allow-scripts')
-      end
-    end
 
-    # npm empties node_modules first and writes .package-lock.json there last. An
-    # install that failed leaves the folder without that file.
-    it 'installs again after an install that did not finish' do
-      lines = %w[post-checkout post-merge].flat_map { |hook| hook_commands(hook).grep(/npm ci/) }
-      expect(lines.size).to eq(4)
-      expect(lines.select { |line| hook_installs?(line, finished: true) }).to be_empty
-      expect(lines.reject { |line| hook_installs?(line, finished: false) }).to be_empty
+        it_behaves_like 'an install when it is needed'
+      end
     end
 
     # npm puts a package's own dependencies next to it, so an import of one that
@@ -398,62 +418,16 @@ RSpec.describe 'Toolchain version consistency' do
       end
     end
 
-    # The development container's own install line, run in a scratch folder with
-    # a stand-in for npm. npm writes node_modules/.package-lock.json last, so a
-    # newer source file means that the packages are out of date.
     describe 'at the start of the development container' do
-      def run_install(newer: nil, installed: true, missing: nil)
-        Dir.mktmpdir do |dir|
-          root = Pathname(dir)
-          root.join('bin').mkpath
-          root.join('bin/npm').write("#!/bin/sh\necho \"npm $*\"\n")
-          root.join('bin/npm').chmod(0o755)
-          sources.excluding(missing).each { |file| touch(root.join(file), file == newer ? 60 : -60) }
-          touch(root.join('node_modules/.package-lock.json'), 0) if installed
-          Open3.capture2e({ 'PATH' => "#{root.join('bin')}:#{ENV.fetch('PATH')}" },
-                          'bash', '-ec', install_line, chdir: dir)
-        end
-      end
-
-      def installs?(**)
-        output, status = run_install(**)
-        expect(status).to be_success, output
-        output.include?('npm ci --strict-allow-scripts')
-      end
-
-      def touch(path, seconds)
-        path.dirname.mkpath
-        path.write('')
-        time = Time.current.to_i + seconds
-        File.utime(time, time, path)
-      end
-
-      let(:sources) { %w[package.json package-lock.json .npmrc] }
+      let(:folder) { '.' }
+      let(:shell) { %w[bash -ec] }
       let(:install_line) do
         compose = YAML.safe_load_file(Rails.root.join('docker-compose.dev.yml'), aliases: true)
         compose['services'].values.filter_map { |service| service['command'] }.join
                            .split('bin/rails db:prepare;').last.split('npm run build;').first
       end
 
-      it 'installs nothing when nothing changed' do
-        expect(installs?).to be(false)
-      end
-
-      it 'installs when there are no packages yet' do
-        expect(installs?(installed: false)).to be(true)
-      end
-
-      it 'installs when any file that decides about the packages is newer' do
-        expect(sources.select { |file| installs?(newer: file) }).to eq(sources)
-      end
-
-      it 'stops when any required input is missing' do
-        sources.each do |file|
-          output, status = run_install(missing: file)
-          expect(status).not_to be_success, file
-          expect(output).to include(file)
-        end
-      end
+      it_behaves_like 'an install when it is needed'
     end
 
     # Rails would run `npm install` again before the asset build, and that one

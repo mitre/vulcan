@@ -65,20 +65,21 @@ post-checkout:
   commands:
     bundle-install:
       run: bundle check || bundle install
-    # npm ci always empties node_modules first, so it runs only when the
-    # packages changed or are not installed. It writes .package-lock.json there
-    # last, so an install that failed is repeated. It never changes the lockfile:
-    # it fails when package.json and package-lock.json disagree.
+    # The same line as in docker-compose.dev.yml. npm ci always empties
+    # node_modules, so it runs only when a file that decides about the packages is
+    # newer than the last finished install; npm writes .package-lock.json at the
+    # end of one. An install that failed is repeated. npm ci never changes the
+    # lockfile: it fails when package.json and package-lock.json disagree.
     npm-install:
-      run: '[ -f node_modules/.package-lock.json ] && git diff --quiet {1} {2} -- package.json package-lock.json .npmrc || npm ci --strict-allow-scripts'
+      run: 'stat package.json package-lock.json .npmrc >/dev/null && { [ node_modules/.package-lock.json -nt package-lock.json ] && [ node_modules/.package-lock.json -nt package.json ] && [ node_modules/.package-lock.json -nt .npmrc ] || npm ci --strict-allow-scripts; }'
     docs-npm-install:
-      run: '[ -f docs/node_modules/.package-lock.json ] && git diff --quiet {1} {2} -- docs/package.json docs/package-lock.json docs/.npmrc || (cd docs && npm ci --strict-allow-scripts)'
+      run: 'cd docs && stat package.json package-lock.json .npmrc >/dev/null && { [ node_modules/.package-lock.json -nt package-lock.json ] && [ node_modules/.package-lock.json -nt package.json ] && [ node_modules/.package-lock.json -nt .npmrc ] || npm ci --strict-allow-scripts; }'
 
 post-merge:
   commands:
     bundle-install:
       run: bundle check || bundle install
     npm-install:
-      run: '[ -f node_modules/.package-lock.json ] && git diff --quiet ORIG_HEAD HEAD -- package.json package-lock.json .npmrc || npm ci --strict-allow-scripts'
+      run: 'stat package.json package-lock.json .npmrc >/dev/null && { [ node_modules/.package-lock.json -nt package-lock.json ] && [ node_modules/.package-lock.json -nt package.json ] && [ node_modules/.package-lock.json -nt .npmrc ] || npm ci --strict-allow-scripts; }'
     docs-npm-install:
-      run: '[ -f docs/node_modules/.package-lock.json ] && git diff --quiet ORIG_HEAD HEAD -- docs/package.json docs/package-lock.json docs/.npmrc || (cd docs && npm ci --strict-allow-scripts)'
+      run: 'cd docs && stat package.json package-lock.json .npmrc >/dev/null && { [ node_modules/.package-lock.json -nt package-lock.json ] && [ node_modules/.package-lock.json -nt package.json ] && [ node_modules/.package-lock.json -nt .npmrc ] || npm ci --strict-allow-scripts; }'
