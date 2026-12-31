@@ -68,9 +68,9 @@
     "openapi:bundle": "redocly bundle doc/openapi/openapi.yaml -o doc/openapi.yaml",
     "openapi:docs": "redocly bundle doc/openapi/openapi.yaml -o docs/site/data/openapi.json --ext json && mkdir -p docs/site/public/api && cp docs/site/data/openapi.json docs/site/public/api/openapi.json && cp doc/openapi.yaml docs/site/public/api/openapi.yaml",
     "openapi:lint": "redocly lint doc/openapi/openapi.yaml",
-    "docs:dev": "cd docs && npm ci --strict-allow-scripts && npm run dev",
-    "docs:build": "cd docs && npm ci --strict-allow-scripts && npm run build",
-    "docs:preview": "cd docs && npm ci --strict-allow-scripts && npm run preview"
+    "docs:dev": "cd docs && npm ci --strict-allow-scripts && npm run dev --",
+    "docs:build": "cd docs && npm ci --strict-allow-scripts && npm run build --",
+    "docs:preview": "cd docs && npm ci --strict-allow-scripts && npm run preview --"
   },
   "engines": {
     "node": "24.x"
