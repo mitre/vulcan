@@ -41,6 +41,20 @@ sudo yum install -y git curl wget postgresql-devel \
 
 Node.js is installed with [mise](https://mise.jdx.dev) from the application checkout, at the version the project pins (step 3 of the application setup). npm comes with it.
 
+### 3. Create the Application User
+
+Vulcan is built and run by a user of its own, who needs no administrator rights:
+
+```bash
+sudo useradd -m -s /bin/bash vulcan
+sudo mkdir -p /var/www/vulcan
+sudo chown vulcan:vulcan /var/www/vulcan
+```
+
+**Run the commands of the next two sections, for Ruby and Node.js, and all of
+[Application Deployment](#application-deployment) as this user:** `sudo su - vulcan`. Run everything else with your
+own account.
+
 ## Ruby Installation
 
 ### Using rbenv (Recommended)
@@ -85,7 +99,7 @@ ruby -v  # Verify installation
 
 The asset build runs esbuild and sass, so it needs Node.js at the version the project pins. Install
 [mise](https://mise.jdx.dev/getting-started.html), which reads that version from the checkout. Run this as the
-user that builds the application, once [that user exists](#_1-create-application-user):
+user that builds the application, `vulcan` if you followed this guide:
 
 ```bash
 curl -fsSL https://mise.run | sh
@@ -132,17 +146,15 @@ GRANT ALL PRIVILEGES ON DATABASE vulcan_production TO vulcan_user;
 
 ## Application Deployment
 
-### 1. Create Application User
+### 1. Log in as the Application User
 
 ```bash
-sudo useradd -m -s /bin/bash vulcan
-sudo usermod -aG sudo vulcan  # Optional: give sudo access
+sudo su - vulcan
 ```
 
 ### 2. Clone Repository
 
 ```bash
-sudo su - vulcan
 git clone https://github.com/mitre/vulcan.git /var/www/vulcan
 cd /var/www/vulcan
 ```
@@ -171,16 +183,16 @@ such as esbuild, sass and VitePress, are regular `dependencies`. The build there
 
 ### 4. Configure Application
 
-```bash
-# Copy and edit configuration
-cp config/vulcan.default.yml config/vulcan.yml
-nano config/vulcan.yml
+The settings are environment variables; [Environment Variables](/getting-started/environment-variables) lists them.
 
-# Create .env file for environment variables
+```bash
+# The file holds passwords and keys, so only its owner may read it
+install -m 600 /dev/null .env.production
+
 cat > .env.production << EOF
 RAILS_ENV=production
 DATABASE_URL=postgresql://vulcan_user:secure_password@localhost/vulcan_production
-SECRET_KEY_BASE=$(bundle exec rails secret)
+SECRET_KEY_BASE=$(openssl rand -hex 64)
 # VULCAN_CONTACT_EMAIL doubles as the default SMTP username
 VULCAN_CONTACT_EMAIL=admin@example.com
 VULCAN_APP_URL=https://vulcan.example.com
@@ -193,6 +205,10 @@ VULCAN_APP_URL=https://vulcan.example.com
 # Note: VULCAN_SMTP_SERVER_USERNAME defaults to VULCAN_CONTACT_EMAIL
 EOF
 ```
+
+You need a `config/vulcan.yml` only for a setting that has no variable, such as [GitHub sign-in](auth/github.md). It
+replaces `config/vulcan.default.yml` as a whole, new defaults of later releases included, so compare the two at
+every [upgrade](upgrade-guide.md#your-own-settings-files).
 
 ### 5. Setup Database
 
@@ -527,10 +543,24 @@ sudo systemctl status postgresql
 # Fix ownership
 sudo chown -R vulcan:vulcan /var/www/vulcan
 
-# Fix permissions
-find /var/www/vulcan -type d -exec chmod 755 {} \;
-find /var/www/vulcan -type f -exec chmod 644 {} \;
+# Fix permissions: vulcan may write, Nginx may read. The capital X keeps scripts executable
+sudo chmod -R u=rwX,go=rX /var/www/vulcan
+
+# This file holds passwords and keys: only vulcan may read it. Do the same for config/vulcan.yml if you have one
+sudo chmod 600 /var/www/vulcan/.env.production
 ```
+
+::: warning If you used this section before v2.5.0
+It set every file to mode 644. Every user of the server could then read `.env.production`, and the scripts were no
+longer executable. Run the commands above. If other people have an account on the server, replace the database
+password and `SECRET_KEY_BASE`. Then, as `vulcan`, restore the scripts and install the npm packages again:
+
+```bash
+cd /var/www/vulcan
+git ls-files --stage | grep '^100755' | cut -f2 | xargs chmod a+x
+npm ci
+```
+:::
 
 ## Security Hardening
 

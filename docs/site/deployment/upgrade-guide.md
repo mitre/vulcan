@@ -131,6 +131,8 @@ ask for. If `mise --version` finds nothing, install it first, as the user that b
 ```bash
 (
 set -e
+# Stop when a file of the release was changed on this server: see "Your own settings files" below
+[ -z "$(git status --porcelain --untracked-files=no)" ] || { git status --short --untracked-files=no; exit 1; }
 git fetch --tags origin
 git checkout "v${VULCAN_VERSION}"     # e.g. VULCAN_VERSION=2.5.0
 mise trust
@@ -315,6 +317,31 @@ metal, run the checks under
 Skipping step 1 stops the upgrade at its first command with
 `Your Ruby version is ..., but your Gemfile specified ...`, and the earlier
 procedure never said to reinstall Ruby.
+
+### Your own settings files
+
+**`config/puma.rb`.** The installation guide for v2.4.2 and older told you to write this file, but it is part of
+the release and has changed. Step 1 of the upgrade stops when you did. Its settings are environment variables now.
+Put your values into `.env.production` as `WEB_CONCURRENCY`, `RAILS_MAX_THREADS`, `PORT` and `PIDFILE`. The release
+starts one process with three threads when they are not set. Then keep a copy and take the release's file back:
+
+```bash
+cp config/puma.rb ~/puma.rb.before-upgrade
+git restore config/puma.rb
+```
+
+**`config/vulcan.yml`.** If you have this file, it replaces `config/vulcan.default.yml` as a whole, and Git does not
+look at it. After step 1, see what changed in the defaults since your release, and what differs in your file:
+
+```bash
+git diff v2.4.2 HEAD -- config/vulcan.default.yml
+diff -u config/vulcan.default.yml config/vulcan.yml
+```
+
+Take over the changes that you want. In v2.5.0 the default session timeout is 15 minutes instead of an hour, and
+`VULCAN_CONSENT_TTL` accepts a unit, such as `24h`; an old file reads that as 24 seconds. If your file changes
+nothing, remove it: the defaults read every environment variable. The same is true for a `vulcan.yml` that you mount
+into a container.
 
 ### Production environment files: nothing to do
 
