@@ -1,88 +1,78 @@
-# DISA Vendor STIG Process Guide — Migration Runbook
+# DISA Vendor STIG Process Guide — Updating to a New Version
 
 How to update the guide when DISA releases a new version.
 
+The page `docs/site/disa-process/vendor-stig-process-guide.md` started as a conversion of DISA's Word document and has been edited by hand since: callouts, tables, image links and headings. Do not replace it with a new conversion. Find what DISA changed between the two Word documents, and make those changes on the page.
+
 ## Prerequisites
 
-- **pandoc** (3.x+): `brew install pandoc` (macOS) or `apt install pandoc` (Linux/CI)
+- **pandoc** (3.x+): `brew install pandoc` (macOS) or `apt install pandoc` (Linux)
 
 ## Steps
 
-### 1. Preview the conversion
+### 1. Convert both Word documents
 
-Point the task at the downloaded document — it does not need to be copied
-anywhere first:
-
-```bash
-bundle exec rake "docs:guide:convert[/path/to/U_Vendor_STIG_Process_Guide_V4R3.docx]" > /tmp/preview.md
-```
-
-Open `/tmp/preview.md` and verify:
-- Page title and version/date are correct
-- Headings are properly leveled (`##` for top-level sections)
-- Tables render (may need manual cleanup for complex tables)
-- No stale TOC or revision history blocks
-
-### 2. Run the full update pipeline
+The current document is in `docs/site/public/attachments/`. Convert it and the new one with the same pandoc, outside the repository:
 
 ```bash
-bundle exec rake "docs:guide:update[/path/to/U_Vendor_STIG_Process_Guide_V4R3.docx]"
+mkdir -p /tmp/disa-guide
+pandoc docs/site/public/attachments/U_Vendor_STIG_Process_Guide_V4R3.docx \
+  -f docx -t gfm-raw_html --wrap=none -o /tmp/disa-guide/old.md
+pandoc /path/to/new-guide.docx \
+  -f docx -t gfm-raw_html --wrap=none -o /tmp/disa-guide/new.md
 ```
 
-This will:
-1. Convert the .docx to cleaned markdown
-2. Write `docs/site/disa-process/vendor-stig-process-guide.md`
-3. Copy the .docx into `docs/site/public/attachments/` — the single home for
-   downloadable attachments, published verbatim by the site build
+pandoc stops with an error, and writes no file, if it cannot read a document.
 
-### 3. Update references
+### 2. Compare them
 
-These files reference the guide version and must be updated manually:
+```bash
+git diff --no-index --word-diff /tmp/disa-guide/old.md /tmp/disa-guide/new.md
+```
 
-| File | What to update |
+Words in `[-…-]` were removed and words in `{+…+}` were added. Ignore the table of contents: its page numbers change in every release. DISA's own list of changes is in the revision history table near the top.
+
+### 3. Update the page
+
+In `docs/site/disa-process/vendor-stig-process-guide.md`:
+
+- Make each change that DISA made, and keep the callouts and formatting that are already there.
+- Check that each callout is still true for the new text.
+- Update the version in the `description` at the top, the version and date line, and the download link.
+
+If DISA changed a figure, save the new image in `docs/site/public/attachments/` and link to it as `/attachments/<name>`.
+
+### 4. Replace the Word document
+
+Add the new document to `docs/site/public/attachments/` under DISA's file name, and remove the old one. That folder is the single home for downloadable attachments.
+
+### 5. Update the other references
+
+List every place that names the old version:
+
+```bash
+git grep -nE "V4R3|Vendor_STIG_Process_Guide"
+```
+
+Some matches are other DISA documents with the same version number, such as an SRG. For the ones about this guide:
+
+| What | What to check |
 |------|---------------|
-| `docs/site/disa-process/overview.md` | Version in source citations + reference table |
-| `docs/site/disa-process/field-requirements.md` | Version reference in intro paragraph |
-| `app/services/export/modes/vendor_submission.rb` | Comment referencing guide version |
-| `app/models/rule.rb` | Comment referencing guide version (if section numbers changed) |
+| `docs/.vitepress/config.mjs` | The version in the menu labels |
+| `docs/site/disa-process/overview.md` | The source citation, the reference table and the download link |
+| `docs/site/disa-process/field-requirements.md` | The version, and the field rules if DISA changed Section 4 |
+| Code comments, such as in `app/models/rule.rb` | The section numbers, if DISA renumbered them |
 
-### 4. Remove the old .docx
+If DISA changed a field rule, the export code in `app/services/export/modes/vendor_submission.rb` may need to change too.
 
-```bash
-rm docs/site/public/attachments/U_Vendor_STIG_Process_Guide_V4R1_20220815.docx
-```
-
-### 5. Verify
+### 6. Check the result
 
 ```bash
 # Preview the documentation site
 yarn openapi:docs
 cd docs && yarn dev
-# Navigate to /disa-process/vendor-stig-process-guide
+# Open /disa-process/vendor-stig-process-guide
 
-# Build check
+# Build check: fails on a dead link
 cd docs && yarn build
-
-# In-app: rebuild the served site, then visit /docs/disa-process/vendor-stig-process-guide
 ```
-
-### 6. Review manually
-
-After automated conversion, always check:
-
-- **Tables**: Pandoc converts complex Word tables to markdown pipe tables. Wide tables may need manual column adjustment.
-- **Images**: Pandoc extracts to `media/` by default. Move any extracted images to `docs/site/public/attachments/` and reference them root-absolute (`/attachments/<name>`), which every build target rebases correctly.
-- **Callouts**: VitePress renders `::: info` / `::: warning` / `::: tip` containers natively. Add callouts for critical DISA guidance.
-- **Field requirements**: If the new guide changed field requirements (Section 4), update `docs/site/disa-process/field-requirements.md` to match.
-- **Section numbers**: If sections were renumbered, update code comments that reference specific sections (e.g., `V4R1 §4.1.15`).
-
-## What the rake task does
-
-1. Shells out to `pandoc` with flags:
-   - `--wrap=none` — no line wrapping
-   - `--shift-heading-level-by=1` — reserves `#` for page title
-   - `--markdown-headings=atx` — consistent `#` style
-2. Extracts version and date from document content
-3. Prepends a standard header (title + version + download link)
-4. Strips the TOC and revision history (useful in .docx, noise in markdown)
-5. Cleans pandoc artifacts (`{.anchor}` attributes, empty link refs, excess blank lines)
