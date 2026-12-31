@@ -470,7 +470,8 @@ Vulcan's production environment already logs to stdout, so the orchestration pla
 | `RAILS_ENV` | Rails environment | `development` | `production` |
 | `RAILS_FORCE_SSL` | Force HTTPS redirects. Rails defaults this to `true`, but `docker-compose.yml` overrides it to `false` for the HTTP quickstart; set it to `true` in `.env` once a reverse proxy terminates TLS. | `true` (Rails), `false` (compose) | `true` |
 | `RAILS_MAX_THREADS` | Puma threads per process and the matching DB connection pool size | `3` | `10` |
-| `WEB_CONCURRENCY` | Puma worker processes. Read by Puma itself, not by `config/puma.rb` — see the sizing note below. | `0` (single process) | `2` |
+| `WEB_CONCURRENCY` | Puma worker processes, read by `config/puma.rb` — see the sizing note below. | `0` (single process) | `2` |
+| `JEMALLOC_ENABLED` | Heroku only: turns on jemalloc, a memory allocator that keeps Ruby's memory lower. Read by the jemalloc buildpack, not by Vulcan. The container image has jemalloc built in. | - | `true` |
 | `RAILS_LOG_LEVEL` | Production log verbosity | `info` | `debug` |
 | `PIDFILE` | Puma pidfile path (unset = no pidfile) | - | `tmp/pids/server.pid` |
 | `SOLID_QUEUE_IN_PUMA` | Run the Solid Queue worker inside the Puma process | - | `true` |
@@ -478,10 +479,9 @@ Vulcan's production environment already logs to stdout, so the orchestration pla
 
 ### Sizing `WEB_CONCURRENCY`
 
-`config/puma.rb` never calls `workers`, so it is easy to assume the variable
-does nothing. It is Puma's own default that reads it
-(`workers = ENV['WEB_CONCURRENCY']`, 0 when unset), and any value above 1 also
-turns on `preload_app`. So:
+`config/puma.rb` starts this many worker processes. Unset or `0` runs a single
+process; any higher number starts workers and preloads the application for them.
+So:
 
 - A bare `docker run` of the image gets a single Puma process, because nothing
   in the image sets the variable.

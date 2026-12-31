@@ -4,7 +4,7 @@ This guide covers deploying Vulcan to Heroku, a platform-as-a-service (PaaS) tha
 
 ## Prerequisites
 
-- Heroku account (free tier available)
+- Heroku account with a payment method; Heroku has no free plan
 - Heroku CLI installed locally
 - Git repository with Vulcan code
 - PostgreSQL add-on (Heroku Postgres)
@@ -24,7 +24,7 @@ heroku create your-vulcan-app
 
 2. **Add PostgreSQL database**:
 ```bash
-heroku addons:create heroku-postgresql:mini
+heroku addons:create heroku-postgresql:essential-0
 ```
 
 3. **Set required environment variables**:
@@ -43,6 +43,9 @@ heroku config:set VULCAN_APP_URL=https://your-vulcan-app.herokuapp.com
    heroku buildpacks:add heroku/nodejs
    heroku buildpacks:add https://github.com/gaffneyc/heroku-buildpack-jemalloc.git
    heroku buildpacks:add heroku/ruby
+
+   # The jemalloc buildpack does nothing until this is set
+   heroku config:set JEMALLOC_ENABLED=true
    ```
    The Node.js buildpack takes the Node.js release line from `engines.node` in `package.json`, and installs the packages with npm because the lockfile it finds is `package-lock.json`. npm comes with Node.js; the Ruby buildpack installs the Ruby version recorded in `Gemfile.lock`.
 
@@ -162,12 +165,12 @@ exists only in `config/vulcan.yml`. See [GitHub OAuth setup](auth/github.md).
 
 1. **Heroku Postgres** (Required)
    ```bash
-   heroku addons:create heroku-postgresql:mini
+   heroku addons:create heroku-postgresql:essential-0
    ```
 
 2. **SendGrid** (Email service)
    ```bash
-   heroku addons:create sendgrid:starter
+   heroku addons:create sendgrid:essentials50k
    ```
 
 3. **Papertrail** (Logging)
@@ -195,17 +198,30 @@ heroku ps:scale web=1
 
 # For production workloads
 heroku ps:scale web=2:standard-2x
-
-# Add worker dynos if needed
-heroku ps:scale worker=1:standard-1x
 ```
+
+Vulcan has no worker process: the `Procfile` defines only `web` and `release`.
+
+A basic dyno has 512 MB, which fits one Vulcan process. Set `WEB_CONCURRENCY` above `0` only on a larger
+dyno; see [Environment Variables](/getting-started/environment-variables).
 
 ### Database Scaling
 
 ```bash
-# Upgrade database plan
-heroku addons:upgrade heroku-postgresql:standard-0
+# To another plan of the same tier; `heroku addons` shows the add-on's name
+heroku addons:upgrade postgresql-example-12345 heroku-postgresql:essential-1
+
+# From an Essential plan to a Standard one: create the new database and copy
+heroku addons:create heroku-postgresql:standard-0
+heroku pg:wait
+heroku maintenance:on
+heroku pg:copy DATABASE_URL HEROKU_POSTGRESQL_COLOR_URL
+heroku pg:promote HEROKU_POSTGRESQL_COLOR_URL
+heroku maintenance:off
 ```
+
+`heroku addons` shows the name to use in place of `HEROKU_POSTGRESQL_COLOR`. See
+[Changing the plan of a Heroku Postgres database](https://devcenter.heroku.com/articles/updating-heroku-postgres-databases).
 
 ## Maintenance
 
@@ -257,7 +273,7 @@ heroku logs -n 1500 > production.log
 
 ## Review Apps
 
-Review Apps create a temporary Heroku app for each pull request, with its own fresh database.
+A Review App is a temporary Heroku app for one pull request, with its own fresh database.
 
 ### How It Works
 
@@ -267,6 +283,9 @@ The `app.json` in the repository root configures review apps:
 |-------|---------|------|---------|
 | **Release** | `db:migrate` (Procfile) | Every deploy | Runs pending migrations (no-op on first deploy) |
 | **Postdeploy** | `db:schema:load db:seed admin:bootstrap` | First deploy only | Loads schema, seeds data, creates admin |
+
+`app.json` has two lists of settings. Heroku does not merge them: for a review app, `environments.review.env`
+replaces the general `env`, so it repeats every setting of the general list.
 
 The postdeploy uses `DISABLE_DATABASE_ENVIRONMENT_CHECK=1` because review apps run with `RAILS_ENV=production` and `db:schema:load` (the rake task) checks for protected environments. This flag is safe here — review apps always have fresh, empty databases.
 
@@ -285,21 +304,38 @@ The postdeploy uses `DISABLE_DATABASE_ENVIRONMENT_CHECK=1` because review apps r
 
 1. The `app.json` is already configured in the repository root
 2. Enable Review Apps in your Heroku Pipeline settings
-3. Each PR will automatically get a review app with:
-   - Fresh PostgreSQL database (Essential-0 plan)
-   - Schema loaded from `db/schema.rb`
-   - First-user-admin enabled (`VULCAN_FIRST_USER_ADMIN=true`)
+3. Create a review app from the pipeline's page in the Heroku Dashboard, or from the command line. If the
+   pipeline is set to create them automatically, each pull request gets one by itself.
+   ```bash
+   heroku reviewapps:create -p your-pipeline -b your-branch --wait
+   ```
+
+Each review app has:
+
+- A fresh PostgreSQL database (Essential-0 plan) with the schema from `db/schema.rb`
+- Demo data and the [demo accounts](/development/seed-system). They have the default password from the
+  repository and the app is public, so put nothing real in it.
+
+Heroku deletes a review app when its pull request closes only if it was created automatically. Delete one that
+you created yourself, because it costs money while it exists:
+
+```bash
+heroku apps:destroy -a name-of-the-review-app
+```
 
 ## Troubleshooting
 
 ### Common Issues
 
 1. **Assets not loading**
+
+   The assets are built during the deploy. Rails 8 serves them by default, so there is no
+   `RAILS_SERVE_STATIC_FILES` to set — if assets 404, they were not built. `heroku run` cannot repair that: it
+   works in a dyno of its own, whose files are thrown away. Read the build log and deploy again:
    ```bash
-   heroku run rails assets:precompile
+   git commit --allow-empty -m "Build again"
+   git push heroku master
    ```
-   Rails 8 serves precompiled static files by default, so there is no
-   `RAILS_SERVE_STATIC_FILES` to set — if assets 404, they were not built.
 
 2. **Database connection errors**
    ```bash
@@ -312,8 +348,8 @@ The postdeploy uses `DISABLE_DATABASE_ENVIRONMENT_CHECK=1` because review apps r
 
 3. **Memory issues**
    ```bash
-   # Check memory usage
-   heroku ps
+   # A dyno that needs more memory than it has logs "Error R14"
+   heroku logs -n 1500 | grep R14
    
    # Scale to larger dyno
    heroku ps:resize web=standard-2x
@@ -321,8 +357,11 @@ The postdeploy uses `DISABLE_DATABASE_ENVIRONMENT_CHECK=1` because review apps r
 
 4. **Deployment failures**
    ```bash
+   # The builds commands are a plugin; install it once
+   heroku plugins:install @heroku-cli/heroku-builds
+
    # Check build log
-   heroku builds:info
+   heroku builds:output
    
    # Clear build cache
    heroku builds:cache:purge
@@ -354,13 +393,13 @@ The postdeploy uses `DISABLE_DATABASE_ENVIRONMENT_CHECK=1` because review apps r
 
 ## Cost Optimization
 
-- Use Eco dynos for development/staging ($5/month)
-- Schedule dyno sleeping for non-production apps
-- Use Heroku Postgres Mini for small projects ($5/month)
+- Use Eco dynos for development ($5/month for the account); they sleep after 30 minutes without traffic
+- Use Heroku Postgres Essential-0 for small projects ($5/month)
+- Delete review apps that you no longer need
 - Monitor usage with `heroku ps:type`
 
 ## Additional Resources
 
 - [Heroku Ruby Support](https://devcenter.heroku.com/articles/ruby-support)
 - [Heroku Postgres Documentation](https://devcenter.heroku.com/articles/heroku-postgresql)
-- [Rails on Heroku Guide](https://devcenter.heroku.com/articles/getting-started-with-rails7)
+- [Rails on Heroku Guide](https://devcenter.heroku.com/articles/getting-started-with-rails8)

@@ -115,7 +115,8 @@ Scratch copies of commit `da082592`, Node 24.22.2, npm 11.19.1, arm64, 2026-12-2
 | Do the tests pass? | **(V)** Vitest: 3777 passed. ESLint: no findings |
 | Does Heroku's sequence work? | **(V)** Acted out locally on 2026-12-30, with the build tools of both packages in `dependencies` and `NODE_ENV=production` in both steps: 73 asset files identical, 236 documentation pages |
 | Does the container image work? | **(V)** Both targets build. The production image is 587 MB, as with Yarn; it starts, and the sign-in page and the documentation load |
-| amd64, GitHub's runners, a real Heroku deployment, a real release | **(U)** |
+| amd64, GitHub's runners, a real Heroku deployment | **(V)** After the push, on 2026-12-30: see [What was built](#what-was-built-2026-12-30) |
+| A real release | **(U)** |
 
 What the trials found, and what the plan does about it:
 
@@ -259,7 +260,7 @@ upgrades; any version change not listed above.
 * [ ] Every job on the pull request is green, and a later run restores npm's cache.
 * [ ] A dated note in this ADR says what was built and what differs from it.
 
-**After the merge:** watch the first Heroku deployment. Then `feat/rpm-packaging` takes `master` in and
+**After the merge:** watch the first deployment to staging. Then `feat/rpm-packaging` takes `master` in and
 updates the comments in `mise.ruby33.toml` and `mise.ruby40.toml`.
 
 ## What was built (2026-12-30)
@@ -290,7 +291,12 @@ All six decisions are in place, on the branch `chore/npm-move`. What differs fro
   other two belong to build and test tools.
 * **`bin/setup`** builds the documentation site, which the full RSpec suite needs.
 
-Not proven before the push: the workflows on GitHub, the amd64 image, and a real Heroku deployment.
+* **`app.json`** gives review apps every general setting. Heroku replaces the general list and does not merge
+  it, so five settings never arrived. One process instead of two workers: two do not fit into a basic dyno.
+
+**Proven after the push, on 2026-12-30:** every workflow on GitHub, the amd64 image included, and a Heroku
+review app of this branch. Heroku built it from npm's lockfile, the only one there is; it loaded its demo
+data, and it serves the sign-in page and the documentation. **Not proven:** a release, which publishes the image for both architectures.
 
 ## References
 

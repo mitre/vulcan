@@ -83,21 +83,17 @@ ruby -v  # Verify installation
 
 ## Node.js Installation
 
-The asset build runs esbuild and sass, so it needs a current Node.js — the version in your
-distribution's repositories is usually far too old. Install the major version the project's
-container image uses (`NODE_VERSION` in the `Dockerfile`) from NodeSource:
+The asset build runs esbuild and sass, so it needs Node.js at the version the project pins. Install
+[mise](https://mise.jdx.dev/getting-started.html), which reads that version from the checkout. Run this as the
+user that builds the application, once [that user exists](#_1-create-application-user):
 
 ```bash
-# Ubuntu/Debian
-curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
-sudo apt-get install -y nodejs
-
-# RHEL/CentOS
-curl -fsSL https://rpm.nodesource.com/setup_24.x | sudo -E bash -
-sudo yum install -y nodejs
-
-node -v  # Verify installation
+curl -fsSL https://mise.run | sh
+echo 'eval "$(~/.local/bin/mise activate bash)"' >> ~/.bashrc
+source ~/.bashrc
 ```
+
+Node.js itself is installed in [step 3](#_3-install-application-dependencies) of the application setup, from the checkout.
 
 ## PostgreSQL Setup
 
@@ -490,10 +486,8 @@ PORT=3000                  # Puma listen port
 and `config/database.yml` uses it for `pool`, so those two can never drift apart. There is no
 `DATABASE_POOL` variable.
 
-`WEB_CONCURRENCY` sizes the number of processes. `config/puma.rb` never calls `workers`, but Puma's
-own default is `ENV['WEB_CONCURRENCY']` (0 when unset), so setting it *does* take effect, and any
-value above 1 also turns on `preload_app`. Verified against this repo's `config/puma.rb`: unset
-gives `workers=0, preload_app=false`; `WEB_CONCURRENCY=2` gives `workers=2, preload_app=true`.
+`WEB_CONCURRENCY` sizes the number of processes. `config/puma.rb` starts this many workers and preloads
+the application for them; unset or `0` runs a single process.
 
 Size for the product, not for either number alone. The pool is **per process**, so
 `WEB_CONCURRENCY=2` with `RAILS_MAX_THREADS=5` opens 10 database connections and runs two copies of
