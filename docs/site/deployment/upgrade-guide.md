@@ -163,17 +163,14 @@ sudo systemctl restart vulcan
 sudo systemctl status vulcan
 ```
 
-This sequence assumes your Ruby, Bundler and Node.js already match what the
-release pins. **Check that first** — see the version-specific section for the
+This sequence assumes your Ruby, Bundler, Node.js and npm versions meet the
+release requirements. **Check that first** — see the version-specific section for the
 release you are moving to, and the toolchain note below.
 
 #### Toolchain prerequisites (bare metal)
 
-`bundle install` and `npm ci` both fail outright when the host toolchain
-is older than the release pins, and the failure messages do not say to
-reinstall anything. Check all three before the steps above. Read the pinned
-versions out of the repository rather than from this page, so these commands
-stay correct across releases:
+After checking out the target release, compare its requirements with the tools
+active in the shell you will use for the upgrade.
 
 ```bash
 # Ruby — the Gemfile's `ruby` line must match .ruby-version, and `bundle
@@ -190,13 +187,20 @@ bundler --version
 # If they differ: gem install bundler -v <that version>
 # A major-version difference matters; Bundler 2 cannot read a Bundler 4 lock.
 
-# Node.js — the release line in .nvmrc. npm comes with Node.js, and `npm ci`
-# refuses another release line:
-#   "npm error code EBADDEVENGINES"
+# Node.js — the release line in .nvmrc
 cat .nvmrc
 node -v
-# If they differ: mise install node
+
+# npm — check the active version against the required range
+node -p "require('./package.json').devEngines.packageManager.version"
+npm --version
 ```
+
+Even when the Node.js major matches, an older npm on `PATH` can cause `npm ci` to
+fail with `EBADDEVENGINES`. Run `mise install node` to install the
+pinned Node.js and npm. If your shell does not activate mise, use `mise exec -- npm ci`
+in step 2. The asset build also runs npm, so use
+`SKIP_YARN_INSTALL=1 mise exec -- bundle exec rails assets:precompile` for that command.
 
 ### Local Development
 
@@ -294,7 +298,7 @@ bin/setup                        ← Same sequence for local dev
 This release moves its pinned Ruby and Bundler versions, and installs its
 JavaScript packages with npm, which comes with Node.js. Docker deployments get
 all of this inside the image and need to do nothing. On bare
-metal, run the three checks under
+metal, run the checks under
 [Toolchain prerequisites](#toolchain-prerequisites-bare-metal) **before**
 `bundle install`, in this order:
 
