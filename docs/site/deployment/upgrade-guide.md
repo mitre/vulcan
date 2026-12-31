@@ -119,7 +119,11 @@ The entrypoint runs in order:
 ### Bare Metal
 
 The parentheses and `set -e` in the first two steps make each of them stop at the first command that fails. Go on
-only when a step ends with the line that it names. The running service is not touched before step 3.
+only when a step ends with the line that it names. The service is not restarted before step 3.
+
+The server needs [mise](https://mise.jdx.dev), which the installation guide for v2.4.2 and older did not
+ask for. If `mise --version` finds nothing, install it first, as the user that builds the application: see
+[Node.js Installation](./bare-metal.md#node-js-installation).
 
 **1. Get the release and its tools.** The tags are listed on the
 [releases page](https://github.com/mitre/vulcan/releases), and release tags carry a leading `v`:
@@ -129,6 +133,7 @@ only when a step ends with the line that it names. The running service is not to
 set -e
 git fetch --tags origin
 git checkout "v${VULCAN_VERSION}"     # e.g. VULCAN_VERSION=2.5.0
+mise trust
 mise install node                     # Node.js at the version in mise.lock; npm comes with it
 bundle install
 echo "Release ready"
@@ -304,7 +309,8 @@ metal, run the checks under
 
 1. Install the Ruby in `.ruby-version` and make it the active one
 2. `gem install bundler -v <the version under "BUNDLED WITH" in Gemfile.lock>`
-3. `mise install node`, then `npm ci`, which replaces the old `node_modules`
+3. Install [mise](./bare-metal.md#node-js-installation) if the server does not have it. Then `mise trust`,
+   `mise install node` and `npm ci`, which replaces the old `node_modules`
 
 Skipping step 1 stops the upgrade at its first command with
 `Your Ruby version is ..., but your Gemfile specified ...`, and the earlier

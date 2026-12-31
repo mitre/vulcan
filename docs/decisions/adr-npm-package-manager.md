@@ -271,9 +271,9 @@ All six decisions are in place, on the branch `chore/npm-move`. What differs fro
   script.
 * **The documentation site's build tools** moved to `dependencies` as well. The first trial had installed
   that site with an extra option, which hid that its build fails with `NODE_ENV=production`.
-* **The Git hooks** install a package only when its `package.json`, lockfile or npm settings changed or its
-  `node_modules` is missing, because `npm ci` empties that folder each time. They look at both packages. The
-  development container does the same for the application's package when it starts.
+* **The Git hooks** install a package only when its `package.json`, lockfile or npm settings changed, or
+  when it has no finished install, because `npm ci` empties `node_modules` each time. They look at both
+  packages. The development container does the same for the application's package when it starts.
 * **An npm older than 11.19 is refused,** through `devEngines` in both packages. It does not know
   `allowScripts` and would run every install script. npm 10.8 and older ignore `devEngines` too, but no
   Node.js 24 release brings one. The Node.js release line stands there as well, because npm no longer checks
@@ -285,8 +285,9 @@ All six decisions are in place, on the branch `chore/npm-move`. What differs fro
 * **The npm settings of both packages set `strict-allow-scripts` too.** The option in the scripts and in CI
   does not reach a plain `npm ci`, which developers and Heroku run; there npm would run an unapproved
   install script with a notice only.
-* **CI** also runs its checks when only the documentation site's packages change, and builds that site again
-  when any of its sources changes. Both gaps are older than this move.
+* **CI** also runs its checks when only the documentation site's packages or a workflow change, and builds
+  that site again when any of its sources changes. These gaps are older than this move. A change to
+  documents alone still does not start them, so the check for old Yarn commands runs with the next change.
 * **`image-size` stays at 0.5.5.** npm had moved it because that version is marked deprecated.
 * **`semver` moved to 7.8.6, 6.3.2 and 5.7.3** for a security advisory (GHSA-rfgr-cjwv-66j6). The navbar uses
   the first, so `navbar.js` and its source map are the only built files that differ from the Yarn build. The

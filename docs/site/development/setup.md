@@ -38,6 +38,9 @@ mise trust
 mise install
 ```
 
+mise has to be [active in your shell](https://mise.jdx.dev/getting-started.html#activate-mise). Otherwise the
+commands below use other versions of Ruby, Node.js and npm. `node -v` shows the version in `mise.lock` when it is.
+
 #### Ruby Dependencies
 ```bash
 # Install bundler
@@ -172,7 +175,7 @@ with its own `package.json` and `package-lock.json`.
 - **Install scripts are off**, except for `vue-demi`. When a new package has one, every install stops with
   `ESTRICTALLOWSCRIPTS` until `allowScripts` in `package.json` says `true` or `false` for it. An npm older
   than 11.19 does not know these settings, so it is refused with `EBADDEVENGINES`; `mise install` gives you
-  the right one. npm 10.8 and older ignore that rule as well; no Node.js 24 release brings one, so do not
+  the right one, and `mise exec -- npm ci` uses it in a shell that does not activate mise. npm 10.8 and older ignore that rule as well; no Node.js 24 release brings one, so do not
   install such an npm on your own.
 
 #### Moving an existing checkout to npm

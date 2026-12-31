@@ -229,10 +229,13 @@ heroku addons:upgrade postgresql-example-12345 heroku-postgresql:essential-1
 heroku addons:create heroku-postgresql:standard-0
 heroku pg:wait
 heroku maintenance:on
-heroku pg:copy DATABASE_URL HEROKU_POSTGRESQL_COLOR_URL
-heroku pg:promote HEROKU_POSTGRESQL_COLOR_URL
-heroku maintenance:off
+# The new database is used only when the copy worked; otherwise the app stays closed
+heroku pg:copy DATABASE_URL HEROKU_POSTGRESQL_COLOR_URL &&
+  heroku pg:promote HEROKU_POSTGRESQL_COLOR_URL &&
+  heroku maintenance:off
 ```
+
+If the copy fails, the app still has its old database: run `heroku maintenance:off` to open it again.
 
 `heroku addons` shows the name to use in place of `HEROKU_POSTGRESQL_COLOR`. See
 [Changing the plan of a Heroku Postgres database](https://devcenter.heroku.com/articles/updating-heroku-postgres-databases).
