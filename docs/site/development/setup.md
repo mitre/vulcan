@@ -167,7 +167,7 @@ with its own `package.json` and `package-lock.json`.
 - **Add or update a package** with `npm install <package>` in the folder it belongs to, and commit both
   `package.json` and `package-lock.json`. What a build needs goes in `dependencies`; tools for
   development, tests and linting go in `devDependencies`.
-- **Install scripts are off**, except for `vue-demi`. When a new package has one, CI stops with
+- **Install scripts are off**, except for `vue-demi`. When a new package has one, every install stops with
   `ESTRICTALLOWSCRIPTS` until `allowScripts` in `package.json` says `true` or `false` for it.
 
 #### Moving an existing checkout to npm

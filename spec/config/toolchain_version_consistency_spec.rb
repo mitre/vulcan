@@ -213,10 +213,13 @@ RSpec.describe 'Toolchain version consistency' do
       expect(mise).not_to have_key('tool_alias')
     end
 
-    it 'refuses conflicting peer dependencies and an unsupported Node release' do
+    # Without the last setting npm runs an unapproved install script with a
+    # notice only, in every install that does not pass the option itself:
+    # a developer's `npm ci`, and Heroku's.
+    it 'refuses conflicting peer dependencies, an unsupported Node release and unapproved install scripts' do
       package_folders.each do |name, folder|
         settings = folder.join('.npmrc').readlines(chomp: true)
-        expect(settings).to include('strict-peer-deps=true', 'engine-strict=true'), name
+        expect(settings).to include('strict-peer-deps=true', 'engine-strict=true', 'strict-allow-scripts=true'), name
       end
     end
 

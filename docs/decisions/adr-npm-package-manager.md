@@ -275,6 +275,9 @@ All six decisions are in place, on the branch `chore/npm-move`. What differs fro
 * **The setup guide** does not ask to delete `node_modules` first, because `npm ci` does that. It says to
   remove both folders only if an install still fails.
 * **`docs/.npmrc`** is new: npm reads the settings of the package it installs.
+* **The npm settings of both packages set `strict-allow-scripts` too.** The option in the scripts and in CI
+  does not reach a plain `npm ci`, which developers and Heroku run; there npm would run an unapproved
+  install script with a notice only.
 * **`image-size` stays at 0.5.5.** npm had moved it because that version is marked deprecated.
 * **`semver` moved to 7.8.6, 6.3.2 and 5.7.3** for a security advisory (GHSA-rfgr-cjwv-66j6). The navbar uses
   the first, so `navbar.js` and its source map are the only built files that differ from the Yarn build. The
