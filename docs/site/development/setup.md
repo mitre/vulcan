@@ -168,7 +168,9 @@ with its own `package.json` and `package-lock.json`.
   `package.json` and `package-lock.json`. What a build needs goes in `dependencies`; tools for
   development, tests and linting go in `devDependencies`.
 - **Install scripts are off**, except for `vue-demi`. When a new package has one, every install stops with
-  `ESTRICTALLOWSCRIPTS` until `allowScripts` in `package.json` says `true` or `false` for it.
+  `ESTRICTALLOWSCRIPTS` until `allowScripts` in `package.json` says `true` or `false` for it. An npm older
+  than 11.19 does not know these settings, so it is refused with `EBADDEVENGINES`; `mise install` gives you
+  the right one.
 
 #### Moving an existing checkout to npm
 

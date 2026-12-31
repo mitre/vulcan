@@ -202,7 +202,19 @@ RSpec.describe 'Toolchain version consistency' do
       expect(status.exitstatus).to be_between(0, 1), 'git grep failed'
 
       # jsbundling-rails gives its setting this name whatever the package manager.
-      expect(output.lines.select { |line| line.gsub('SKIP_YARN_INSTALL', '').match?(/yarn/i) }).to be_empty
+      # The two ignore files keep out what an older checkout still holds.
+      named = output.lines.grep_v(%r{\A\.(?:git|docker)ignore:\d+:\S*\.yarn/?$})
+      expect(named.select { |line| line.gsub('SKIP_YARN_INSTALL', '').match?(/yarn/i) }).to be_empty
+    end
+
+    # A checkout from before the change still holds these folders, and npm does
+    # not remove them.
+    it 'keeps the folders of the old one out of Git and out of the image' do
+      folders = %w[.yarn docs/.yarn]
+      ignored, = Open3.capture2('git', 'check-ignore', *folders.map { |folder| "#{folder}/install-state.gz" },
+                                chdir: Rails.root.to_s)
+      expect(ignored.lines.size).to eq(folders.size)
+      expect(Rails.root.join('.dockerignore').readlines(chomp: true)).to include('**/.yarn')
     end
 
     # Node's archive brings npm, so Node's checksum in mise.lock covers it.
@@ -223,6 +235,17 @@ RSpec.describe 'Toolchain version consistency' do
       end
     end
 
+    # An npm before 11.19 does not know allowScripts: it prints a warning and
+    # runs every install script. Not in engines.npm, because Heroku answers a
+    # range there by installing the newest npm that fits.
+    it 'refuses an npm that does not know the install-script settings' do
+      package_folders.each do |name, folder|
+        expect(manifest(folder).dig('devEngines', 'packageManager'))
+          .to eq('name' => 'npm', 'version' => '>=11.19.0', 'onFail' => 'error'), name
+        expect(manifest(folder).fetch('engines', {})).not_to have_key('npm'), name
+      end
+    end
+
     it 'installs from the lockfile without changing it' do
       install_commands.each do |place, commands|
         expect(commands).not_to be_empty, "#{place} installs nothing"
@@ -238,6 +261,29 @@ RSpec.describe 'Toolchain version consistency' do
           %r{ -- docs/package\.json docs/package-lock\.json \|\| \(cd docs && npm ci }
         ), hook
       end
+    end
+
+    # Git names no previous commit for a new worktree, and `git diff` fails on
+    # that. A new worktree has no packages yet, so the folder is asked first.
+    it 'installs a package whose folder is missing before it compares commits' do
+      %w[post-checkout post-merge].each do |hook|
+        expect(hook_commands(hook)).to include(
+          /\A\[ -d node_modules \] && git diff /, %r{\A\[ -d docs/node_modules \] && git diff }
+        ), hook
+      end
+    end
+
+    # npm puts a package's own dependencies next to it, so an import of one that
+    # is not declared works until an update moves it.
+    it 'declares every package that the application and its tests import' do
+      files = Rails.root.glob('{app,spec}/javascript/**/*.{js,vue}')
+      # Leaves out relative paths, Node's own modules and the aliases @/ and @test/.
+      imports = files.flat_map { |file| file.read.scan(/^(?:import|\}) ?[^"'\n]*["']([^."'][^"']*)["'];?$/) }
+                     .flatten.grep_v(%r{\A(?:@/|@test/|node:|fs\z|path\z)})
+                     .map { |import| import[%r{\A(?:@[^/]+/)?[^/]+}] }.uniq
+      expect(imports).to include('vue', 'portal-vue')
+      declared = manifest(Rails.root).values_at('dependencies', 'devDependencies').flat_map(&:keys)
+      expect(imports - declared).to be_empty
     end
 
     # A production-only install leaves devDependencies out, and a deployment
@@ -355,6 +401,38 @@ RSpec.describe 'Toolchain version consistency' do
                       .flat_map { |(files)| files.scan(/'([^']+)'/).flatten }.uniq
       expect(patterns).to include('package-lock.json', 'docs/package-lock.json')
       expect(patterns.reject { |pattern| Rails.root.glob(pattern).any? }).to be_empty
+    end
+
+    # A file that is missing from the key leaves the tests with an old site.
+    it 'builds the documentation site again when any of its sources changes' do
+      key = steps.filter_map { |step| step.dig('with', 'key') }.find { |name| name.start_with?('docs-build-') }
+      # GitHub's `folder/**` takes every file below; Ruby's needs `folder/**/*`.
+      patterns = key.scan(/'([^']+)'/).flatten.map { |pattern| pattern.sub(%r{/\*\*\z}, '/**/*') }
+      sources, = Open3.capture2('git', 'ls-files', 'docs/site', 'docs/.vitepress', 'docs/package.json',
+                                'docs/package-lock.json', 'doc/openapi', 'doc/openapi.yaml', 'package.json',
+                                'package-lock.json', 'lib/docs_site.rb', 'lib/tasks/docs_site.rake',
+                                chdir: Rails.root.to_s)
+      missed = sources.lines(chomp: true).reject do |file|
+        patterns.any? { |pattern| File.fnmatch?(pattern, file, File::FNM_PATHNAME | File::FNM_DOTMATCH) }
+      end
+      expect(missed).to be_empty
+    end
+
+    # The documentation has a workflow of its own, but these checks guard its
+    # packages too. As on GitHub, the last pattern that matches decides.
+    it 'runs these checks when the packages of the documentation site change' do
+      workflow = YAML.safe_load_file(Rails.root.join('.github/workflows/ci.yml'), aliases: true)
+      started = %w[docs/package.json docs/package-lock.json app/models/user.rb Dockerfile]
+      not_started = %w[docs/site/index.md README.md .github/workflows/docs.yml]
+      %w[push pull_request].each do |event|
+        paths = workflow.fetch(true).dig(event, 'paths').to_a
+        runs = lambda do |file|
+          last = paths.reverse.find { |path| File.fnmatch?(path.delete_prefix('!'), file, File::FNM_DOTMATCH) }
+          !last.nil? && !last.start_with?('!')
+        end
+        expect(started).to all(satisfy(&runs)), event
+        expect(not_started.select(&runs)).to be_empty, event
+      end
     end
   end
 end

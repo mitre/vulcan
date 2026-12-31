@@ -270,14 +270,20 @@ All six decisions are in place, on the branch `chore/npm-move`. What differs fro
   script.
 * **The documentation site's build tools** moved to `dependencies` as well. The first trial had installed
   that site with an extra option, which hid that its build fails with `NODE_ENV=production`.
-* **The Git hooks** install only when a `package.json` or a lockfile changed, or when the application's
-  `node_modules` is missing, because `npm ci` empties that folder each time. They look at both packages.
+* **The Git hooks** install a package only when its `package.json` or lockfile changed or its `node_modules`
+  is missing, because `npm ci` empties that folder each time. They look at both packages. The development
+  container does the same when it starts.
+* **An npm older than 11.19 is refused,** through `devEngines` in both packages. It does not know
+  `allowScripts` and would run every install script. `engines.npm` is not used: Heroku answers a range there
+  by installing the newest npm that fits.
 * **The setup guide** does not ask to delete `node_modules` first, because `npm ci` does that. It says to
   remove both folders only if an install still fails.
 * **`docs/.npmrc`** is new: npm reads the settings of the package it installs.
 * **The npm settings of both packages set `strict-allow-scripts` too.** The option in the scripts and in CI
   does not reach a plain `npm ci`, which developers and Heroku run; there npm would run an unapproved
   install script with a notice only.
+* **CI** also runs its checks when only the documentation site's packages change, and builds that site again
+  when any of its sources changes. Both gaps are older than this move.
 * **`image-size` stays at 0.5.5.** npm had moved it because that version is marked deprecated.
 * **`semver` moved to 7.8.6, 6.3.2 and 5.7.3** for a security advisory (GHSA-rfgr-cjwv-66j6). The navbar uses
   the first, so `navbar.js` and its source map are the only built files that differ from the Yarn build. The

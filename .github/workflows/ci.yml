@@ -3,24 +3,36 @@ name: CI
 on:
   push:
     branches: [master]
-    paths-ignore:
-      - 'docs/**'
-      - '*.md'
-      - 'LICENSE'
-      - '.github/workflows/docs.yml'
-      - '.github/workflows/push-to-docker.yml'
-      - '.github/workflows/push-to-docker-main.yml'
-      - '.github/workflows/dependabot.yml'
+    # The last pattern that matches decides. The packages of the documentation
+    # site are checked here too.
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!*.md'
+      - '!LICENSE'
+      - '!.github/workflows/docs.yml'
+      - '!.github/workflows/push-to-docker.yml'
+      - '!.github/workflows/push-to-docker-main.yml'
+      - '!.github/workflows/dependabot.yml'
+      - 'docs/package.json'
+      - 'docs/package-lock.json'
+      - 'docs/.npmrc'
   pull_request:
     branches: [master]
-    paths-ignore:
-      - 'docs/**'
-      - '*.md'
-      - 'LICENSE'
-      - '.github/workflows/docs.yml'
-      - '.github/workflows/push-to-docker.yml'
-      - '.github/workflows/push-to-docker-main.yml'
-      - '.github/workflows/dependabot.yml'
+    # The last pattern that matches decides. The packages of the documentation
+    # site are checked here too.
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!*.md'
+      - '!LICENSE'
+      - '!.github/workflows/docs.yml'
+      - '!.github/workflows/push-to-docker.yml'
+      - '!.github/workflows/push-to-docker-main.yml'
+      - '!.github/workflows/dependabot.yml'
+      - 'docs/package.json'
+      - 'docs/package-lock.json'
+      - 'docs/.npmrc'
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
@@ -158,7 +170,7 @@ jobs:
         id: docs-cache
         with:
           path: docs/.vitepress/dist
-          key: docs-build-${{ hashFiles('docs/**/*.md', 'docs/.vitepress/**', 'docs/package.json', 'docs/package-lock.json', 'doc/openapi/**') }}
+          key: docs-build-${{ hashFiles('docs/site/**', 'docs/.vitepress/**', 'docs/package.json', 'docs/package-lock.json', 'doc/openapi/**', 'doc/openapi.yaml', 'package.json', 'package-lock.json', 'lib/docs_site.rb', 'lib/tasks/docs_site.rake') }}
       - name: Build documentation site
         if: steps.docs-cache.outputs.cache-hit != 'true'
         run: bundle exec rails docs:build

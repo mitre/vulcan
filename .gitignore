@@ -48,6 +48,9 @@ nginx.conf
 /public/packs-test
 /node_modules
 
+# Folders that a checkout from before the change to npm may still hold
+**/.yarn/
+
 # Ignore generated assets
 
 # Ignore development logs

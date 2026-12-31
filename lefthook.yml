@@ -71,7 +71,7 @@ post-checkout:
     npm-install:
       run: '[ -d node_modules ] && git diff --quiet {1} {2} -- package.json package-lock.json || npm ci --strict-allow-scripts'
     docs-npm-install:
-      run: 'git diff --quiet {1} {2} -- docs/package.json docs/package-lock.json || (cd docs && npm ci --strict-allow-scripts)'
+      run: '[ -d docs/node_modules ] && git diff --quiet {1} {2} -- docs/package.json docs/package-lock.json || (cd docs && npm ci --strict-allow-scripts)'
 
 post-merge:
   commands:
@@ -80,4 +80,4 @@ post-merge:
     npm-install:
       run: '[ -d node_modules ] && git diff --quiet ORIG_HEAD HEAD -- package.json package-lock.json || npm ci --strict-allow-scripts'
     docs-npm-install:
-      run: 'git diff --quiet ORIG_HEAD HEAD -- docs/package.json docs/package-lock.json || (cd docs && npm ci --strict-allow-scripts)'
+      run: '[ -d docs/node_modules ] && git diff --quiet ORIG_HEAD HEAD -- docs/package.json docs/package-lock.json || (cd docs && npm ci --strict-allow-scripts)'

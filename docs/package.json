@@ -29,6 +29,13 @@
     },
     "mdast-util-to-hast": "^13.2.1"
   },
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": ">=11.19.0",
+      "onFail": "error"
+    }
+  },
   "allowScripts": {
     "fsevents": false
   }
