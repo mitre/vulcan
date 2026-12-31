@@ -127,10 +127,11 @@ git fetch --tags origin
 git checkout "v${VULCAN_VERSION}"     # e.g. VULCAN_VERSION=2.5.0
 bundle install
 mise install node                     # Node.js at the version in mise.lock; npm comes with it
-npm ci && npm run build
+npm ci
 bundle exec rake upgrade:preflight    # Review what will change
 bundle exec rake upgrade:fix          # Apply infrastructure fixes
 bundle exec rake db:prepare           # Run migrations
+bundle exec rails assets:precompile   # Rebuild the assets and the documentation site
 bundle exec rake upgrade:verify       # Confirm success
 ```
 

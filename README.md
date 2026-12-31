@@ -61,6 +61,8 @@ For detailed release notes, see the [Changelog](./CHANGELOG.md).
 The documentation uses [VitePress](https://vitepress.dev/) in `docs/` with its own Vue 3 dependencies (isolated from the Rails app's Vue 2). All commands run from the project root:
 
 ```bash
+npm ci                # Once: the tool that the next command uses
+npm run openapi:docs  # First time, and after a spec change: the API reference data
 npm run docs:dev      # Dev server at http://localhost:5173/vulcan/
 npm run docs:build    # Build static site
 npm run docs:preview  # Preview production build
