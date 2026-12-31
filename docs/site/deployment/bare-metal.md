@@ -204,8 +204,8 @@ set -a && . ./.env.production && set +a
 # Create the schema and run any pending migrations
 bundle exec rails db:prepare
 
-# Precompile assets
-bundle exec rails assets:precompile
+# Precompile assets. The setting skips a second install of the npm packages; step 3 did it
+SKIP_YARN_INSTALL=1 bundle exec rails assets:precompile
 ```
 
 ### 6. Create the Admin User
@@ -547,11 +547,13 @@ find /var/www/vulcan -type f -exec chmod 644 {} \;
 # Update application (master is the default branch; use a release tag for production)
 cd /var/www/vulcan
 git pull origin master
+# A new shell does not have the service's settings; without them Rails uses the development database
+set -a && . ./.env.production && set +a
 bundle install
 mise install node
 npm ci
 bundle exec rails db:migrate
-bundle exec rails assets:precompile
+SKIP_YARN_INSTALL=1 bundle exec rails assets:precompile
 sudo systemctl restart vulcan
 
 # Clear cache

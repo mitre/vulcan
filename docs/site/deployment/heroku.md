@@ -15,6 +15,11 @@ This guide covers deploying Vulcan to Heroku, a platform-as-a-service (PaaS) tha
 
 [![Deploy to Heroku](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/mitre/vulcan)
 
+::: warning
+The app is public as soon as it is deployed, and the first person to register becomes its administrator.
+Register at once, or use the manual deployment, which creates the administrator for you.
+:::
+
 ### Manual Deployment
 
 1. **Create a new Heroku app**:
@@ -35,7 +40,14 @@ heroku config:set RAILS_ENV=production
 # Application configuration
 heroku config:set SECRET_KEY_BASE=$(rails secret)
 heroku config:set VULCAN_CONTACT_EMAIL=admin@example.com
-heroku config:set VULCAN_APP_URL=https://your-vulcan-app.herokuapp.com
+
+# The app's address. Heroku adds an identifier to the name, so ask for it
+heroku config:set VULCAN_APP_URL="$(heroku apps:info -s | sed -n 's#^web_url=\(.*\)/$#\1#p')"
+
+# The first administrator. The app is public from its first deploy on, and without
+# these two the first person to register would become administrator
+heroku config:set VULCAN_FIRST_USER_ADMIN=false
+heroku config:set VULCAN_ADMIN_EMAIL=admin@example.com
 ```
 
    Add the buildpacks in this order (`app.json` lists the same three, but Heroku reads it only for Heroku Button and review apps):
@@ -56,25 +68,17 @@ git push heroku master
 
 Migrations run automatically via the Procfile release phase (`bundle exec rails db:migrate`). No manual migration step is needed.
 
-5. **Create admin user** (choose one):
-
-   **Option A** — First-user-admin (simplest):
-   ```bash
-   heroku config:set VULCAN_FIRST_USER_ADMIN=true
-   ```
-   Then register via the web UI — the first user becomes admin.
-
-   **Option B** — Environment variable bootstrap:
-   ```bash
-   heroku config:set VULCAN_ADMIN_EMAIL=admin@example.com
-   heroku config:set VULCAN_ADMIN_PASSWORD=SecurePassword123!
-   ```
-   The `Procfile` release phase runs `db:migrate`, not `db:prepare`, so the bootstrap does not fire
-   on its own here — run it once after the deploy:
+5. **Create the administrator** with the address from step 3. The release phase runs `db:migrate`, not
+   `db:prepare`, so this does not happen by itself:
 
    ```bash
    heroku run rake admin:bootstrap
    ```
+
+   Check that the output says `Admin user ... created successfully`. It also shows the generated password once;
+   sign in and change it. To choose the password yourself, set `VULCAN_ADMIN_PASSWORD` before this step. It needs
+   at least 15 characters, with two each of upper case, lower case, digits and special characters; with a weaker
+   one the output says `Failed to create admin user` and no account exists.
 
 ## Configuration
 
@@ -90,7 +94,7 @@ RAILS_ENV=production
 
 # Vulcan configuration
 VULCAN_CONTACT_EMAIL=admin@example.com
-VULCAN_APP_URL=https://your-app.herokuapp.com
+VULCAN_APP_URL=https://your-app-1234567890ab.herokuapp.com   # the Web URL of `heroku apps:info`
 VULCAN_WELCOME_TEXT="Welcome to Vulcan"
 
 # Email configuration (Community Best Practice)
@@ -285,7 +289,8 @@ The `app.json` in the repository root configures review apps:
 | **Postdeploy** | `db:schema:load db:seed admin:bootstrap` | First deploy only | Loads schema, seeds data, creates admin |
 
 `app.json` has two lists of settings. Heroku does not merge them: for a review app, `environments.review.env`
-replaces the general `env`, so it repeats every setting of the general list.
+replaces the general `env`, so it repeats every setting of the general list. The Heroku Button uses the general
+one.
 
 The postdeploy uses `DISABLE_DATABASE_ENVIRONMENT_CHECK=1` because review apps run with `RAILS_ENV=production` and `db:schema:load` (the rake task) checks for protected environments. This flag is safe here — review apps always have fresh, empty databases.
 

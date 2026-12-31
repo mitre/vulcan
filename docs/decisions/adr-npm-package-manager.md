@@ -271,12 +271,13 @@ All six decisions are in place, on the branch `chore/npm-move`. What differs fro
   script.
 * **The documentation site's build tools** moved to `dependencies` as well. The first trial had installed
   that site with an extra option, which hid that its build fails with `NODE_ENV=production`.
-* **The Git hooks** install a package only when its `package.json` or lockfile changed or its `node_modules`
-  is missing, because `npm ci` empties that folder each time. They look at both packages. The development
-  container does the same when it starts.
+* **The Git hooks** install a package only when its `package.json`, lockfile or npm settings changed or its
+  `node_modules` is missing, because `npm ci` empties that folder each time. They look at both packages. The
+  development container does the same for the application's package when it starts.
 * **An npm older than 11.19 is refused,** through `devEngines` in both packages. It does not know
-  `allowScripts` and would run every install script. `engines.npm` is not used: Heroku answers a range there
-  by installing the newest npm that fits.
+  `allowScripts` and would run every install script. npm 10.8 and older ignore `devEngines` too, but no
+  Node.js 24 release brings one. `engines.npm` is not used: Heroku answers a range there by installing the
+  newest npm that fits.
 * **The setup guide** does not ask to delete `node_modules` first, because `npm ci` does that. It says to
   remove both folders only if an install still fails.
 * **`docs/.npmrc`** is new: npm reads the settings of the package it installs.
@@ -290,13 +291,15 @@ All six decisions are in place, on the branch `chore/npm-move`. What differs fro
   the first, so `navbar.js` and its source map are the only built files that differ from the Yarn build. The
   other two belong to build and test tools.
 * **`bin/setup`** builds the documentation site, which the full RSpec suite needs.
-
 * **`app.json`** gives review apps every general setting. Heroku replaces the general list and does not merge
   it, so five settings never arrived. One process instead of two workers: two do not fit into a basic dyno.
+  The Heroku Button now brings a database.
 
-**Proven after the push, on 2026-12-30:** every workflow on GitHub, the amd64 image included, and a Heroku
-review app of this branch. Heroku built it from npm's lockfile, the only one there is; it loaded its demo
-data, and it serves the sign-in page and the documentation. **Not proven:** a release, which publishes the image for both architectures.
+**Proven after the push, on 2026-12-30, with commit `477d5322`:** every check of the pull request on GitHub,
+the amd64 image included, and a Heroku review app. Heroku built it from npm's lockfiles, the only ones there
+are; it loaded its demo data, and it serves the sign-in page and the documentation. **Not proven:** the
+deployment of the documentation site to GitHub Pages, and a release, which publishes the image for both
+architectures. Both run only after a merge.
 
 ## References
 

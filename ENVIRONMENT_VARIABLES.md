@@ -75,7 +75,7 @@ Vulcan provides multiple ways to create the initial admin user. These are evalua
 | Variable | Description | Default | Example |
 |----------|-------------|---------|---------|
 | `VULCAN_ADMIN_EMAIL` | Email for auto-created admin user | - | `admin@example.com` |
-| `VULCAN_ADMIN_PASSWORD` | Password for auto-created admin user | Auto-generated | `SecurePass123!` |
+| `VULCAN_ADMIN_PASSWORD` | Password for auto-created admin user. It has to meet the [password policy](#password-policy), or no admin is created | Auto-generated | 15 characters or more, with two each of upper case, lower case, digits and special characters |
 | `VULCAN_FIRST_USER_ADMIN` | First registered user becomes admin | `true` | `true` or `false` |
 
 **Priority Order:**

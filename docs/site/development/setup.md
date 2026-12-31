@@ -143,7 +143,7 @@ mise reads each version from the file its ecosystem already uses and records the
 | Tool | Version source | Read by |
 |------|----------------|---------|
 | Ruby | `.ruby-version` (the Gemfile's `ruby` line must match) | mise |
-| Node.js | `.nvmrc` (release line, e.g. `24`) | mise; Heroku reads `engines.node` in `package.json` |
+| Node.js | `.nvmrc` (release line, e.g. `24`) | mise; Heroku and npm read `engines.node` in `package.json` and `docs/package.json` |
 | npm | None of its own: it comes with Node.js | — |
 
 `mise install` and `mise exec` keep `mise.lock` up to date (`lockfile = true` in `mise.toml`); commit it with the version change. CI installs with `mise install --locked`, so a version missing from the lock fails the build.
@@ -152,7 +152,9 @@ By default mise installs a prebuilt Ruby that carries its own OpenSSL. To compil
 
 #### Changing a version
 
-1. Edit the version source above (`.ruby-version` and the Gemfile's `ruby` line, or `.nvmrc`). For a newer Node.js release on the same line, run `mise lock --bump node`.
+1. Edit the version source above (`.ruby-version` and the Gemfile's `ruby` line, or `.nvmrc`). For a newer Node.js release on the same line, run `mise lock --bump node`. For another release
+   line, also change `engines.node` in `package.json` and `docs/package.json`, and run
+   `npm install --package-lock-only` in both folders.
 2. Run `mise install`, which updates `mise.lock`.
 3. Update the matching build arguments in `Dockerfile` (`RUBY_VERSION`/`RUBY_SHA256`, `NODE_VERSION`/`NODE_SHA256_*`) and `docker-bake.hcl`, copying the checksums from `mise.lock`. The image compiles Ruby itself so that it links the base image's OpenSSL.
 
@@ -170,7 +172,8 @@ with its own `package.json` and `package-lock.json`.
 - **Install scripts are off**, except for `vue-demi`. When a new package has one, every install stops with
   `ESTRICTALLOWSCRIPTS` until `allowScripts` in `package.json` says `true` or `false` for it. An npm older
   than 11.19 does not know these settings, so it is refused with `EBADDEVENGINES`; `mise install` gives you
-  the right one.
+  the right one. npm 10.8 and older ignore that rule as well; no Node.js 24 release brings one, so do not
+  install such an npm on your own.
 
 #### Moving an existing checkout to npm
 

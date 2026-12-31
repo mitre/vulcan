@@ -125,14 +125,21 @@ carry a leading `v`:
 ```bash
 git fetch --tags origin
 git checkout "v${VULCAN_VERSION}"     # e.g. VULCAN_VERSION=2.5.0
+
+# A new shell does not have the service's settings. Without them Rails uses the development database
+set -a && . ./.env.production && set +a
+echo "$RAILS_ENV"                     # Must say: production
+
 bundle install
 mise install node                     # Node.js at the version in mise.lock; npm comes with it
 npm ci
 bundle exec rake upgrade:preflight    # Review what will change
 bundle exec rake upgrade:fix          # Apply infrastructure fixes
 bundle exec rake db:prepare           # Run migrations
-bundle exec rails assets:precompile   # Rebuild the assets and the documentation site
+# Rebuild the assets and the documentation site. The setting skips a second install of the npm packages
+SKIP_YARN_INSTALL=1 bundle exec rails assets:precompile
 bundle exec rake upgrade:verify       # Confirm success
+sudo systemctl restart vulcan         # Run the new version
 ```
 
 This sequence assumes your Ruby, Bundler and Node.js already match what the

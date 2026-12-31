@@ -28,4 +28,7 @@ When upgrading between versions:
 3. **Rebuild assets and the documentation site**: `npm ci && npm run build && bundle exec rails docs:build`
 4. **Run tests**: `bin/parallel_rspec spec/ && npm run test:unit`
 
+These steps are for a development checkout. For a production server without containers, follow the
+[bare-metal upgrade](../deployment/upgrade-guide.md#bare-metal), which loads the production settings first.
+
 For Docker deployments, pull the new image and restart. Migrations run automatically via `db:prepare` in the entrypoint.

@@ -131,8 +131,8 @@ heroku run du -sh */ --app your-app
 Review apps use `db:schema:load` (not `db:migrate`). If schema is out of date:
 ```bash
 # Destroy and recreate the review app
-heroku reviewapps:disable --app your-pipeline
-heroku reviewapps:enable --app your-pipeline
+heroku apps:destroy -a name-of-the-review-app
+heroku reviewapps:create -p your-pipeline -b your-branch --wait
 ```
 
 ## Performance
