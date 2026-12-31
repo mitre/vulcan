@@ -489,8 +489,8 @@ turns on `preload_app`. So:
   `WEB_CONCURRENCY=2`, and `docker-compose.yml` loads `.env` into the web
   service, so a deployment built from the template boots in cluster mode with
   two preloaded workers.
-- Heroku review apps from `app.json` get the same two workers, on a 512 MB
-  `basic` dyno.
+- Heroku apps created from `app.json`, review apps included, run a single
+  process: two workers do not fit into the 512 MB of a `basic` dyno.
 
 The consequence to plan for is connections and memory, not throughput:
 `config/database.yml` derives `pool` from `RAILS_MAX_THREADS` **per process**.
