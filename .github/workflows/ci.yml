@@ -3,25 +3,27 @@ name: CI
 on:
   push:
     branches: [master]
-    # The last pattern that matches decides. The packages of the documentation
-    # site and every workflow are checked here too.
+    # The last pattern that matches decides. The packages and the configuration
+    # of the documentation site and every workflow are checked here too.
     paths:
       - '**'
       - '!docs/**'
       - '!*.md'
       - '!LICENSE'
+      - 'docs/.vitepress/**'
       - 'docs/package.json'
       - 'docs/package-lock.json'
       - 'docs/.npmrc'
   pull_request:
     branches: [master]
-    # The last pattern that matches decides. The packages of the documentation
-    # site and every workflow are checked here too.
+    # The last pattern that matches decides. The packages and the configuration
+    # of the documentation site and every workflow are checked here too.
     paths:
       - '**'
       - '!docs/**'
       - '!*.md'
       - '!LICENSE'
+      - 'docs/.vitepress/**'
       - 'docs/package.json'
       - 'docs/package-lock.json'
       - 'docs/.npmrc'

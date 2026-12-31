@@ -18,6 +18,10 @@ on:
       - 'SECURITY.md'
       - 'doc/openapi.yaml'
       - 'doc/openapi/**'
+      # The script and the tool that write the API reference
+      - 'package.json'
+      - 'package-lock.json'
+      - 'redocly.yaml'
       - '.github/workflows/docs.yml'
   # Build-only check on PRs: a dead link (or any docs build failure) is caught
   # in the pipeline BEFORE it reaches a Heroku deploy preview. It installs the
@@ -41,6 +45,10 @@ on:
       - 'SECURITY.md'
       - 'doc/openapi.yaml'
       - 'doc/openapi/**'
+      # The script and the tool that write the API reference
+      - 'package.json'
+      - 'package-lock.json'
+      - 'redocly.yaml'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 

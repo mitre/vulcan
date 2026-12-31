@@ -285,8 +285,9 @@ All six decisions are in place, on the branch `chore/npm-move`. What differs fro
 * **The npm settings of both packages set `strict-allow-scripts` too.** The option in the scripts and in CI
   does not reach a plain `npm ci`, which developers and Heroku run; there npm would run an unapproved
   install script with a notice only.
-* **CI** also runs its checks when only the documentation site's packages or a workflow change, and builds
-  that site again when any of its sources changes. These gaps are older than this move. A change to
+* **CI** also runs its checks when only the documentation site's packages, its configuration or a workflow
+  change, and builds that site again when any of its sources changes. The published site is also built again
+  when the tool that writes its API reference changes. These gaps are older than this move. A change to
   documents alone still does not start them, so the check for old Yarn commands runs with the next change.
 * **`image-size` stays at 0.5.5.** npm had moved it because that version is marked deprecated.
 * **`semver` moved to 7.8.6, 6.3.2 and 5.7.3** for a security advisory (GHSA-rfgr-cjwv-66j6). The navbar uses

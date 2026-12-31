@@ -53,11 +53,20 @@ RSpec.describe 'Documentation site in continuous integration' do
     end
   end
 
-  # The settings specs read the site's packages and every workflow, so they run
-  # for those as well.
-  it 'has its packages and the workflows checked by the main workflow' do
+  # A script of the root package writes the API reference from the specification.
+  it 'is published when what generates its API reference changes' do
+    generators = %w[package.json package-lock.json redocly.yaml doc/openapi.yaml doc/openapi/openapi.yaml]
+    %w[push pull_request].each do |event|
+      paths = workflow('docs.yml').fetch(true).dig(event, 'paths')
+      expect(generators.reject { |file| starts?(paths, file) }).to be_empty, event
+    end
+  end
+
+  # The settings specs read the site's packages and every workflow, and only this
+  # workflow builds the copy that the application serves.
+  it 'has its packages, its configuration and the workflows checked by the main workflow' do
     started = %w[docs/package.json docs/package-lock.json docs/.npmrc app/models/user.rb Dockerfile] +
-              tracked('.github/workflows')
+              tracked('.github/workflows', 'docs/.vitepress')
     not_started = %w[docs/site/index.md README.md]
     %w[push pull_request].each do |event|
       paths = workflow('ci.yml').fetch(true).dig(event, 'paths').to_a
