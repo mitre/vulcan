@@ -116,4 +116,3 @@
 # Other root files not needed at runtime
 /_config.yml
 /CNAME
-/create_admin.rb
