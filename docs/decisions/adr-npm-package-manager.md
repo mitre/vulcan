@@ -299,8 +299,9 @@ All six decisions are in place, on the branch `chore/npm-move`. What differs fro
 **Proven after the push, on 2026-12-30, with commit `477d5322`:** every check of the pull request on GitHub,
 the amd64 image included, and a Heroku review app. Heroku built it from npm's lockfiles, the only ones there
 are; it loaded its demo data, and it serves the sign-in page and the documentation. **Not proven:** the
-deployment of the documentation site to GitHub Pages, which a push to `master` starts, and the image for both
-architectures, which that push and a published release start.
+deployment of the documentation site to GitHub Pages, which starts when a push to `master` touches the
+documentation; and the image for both architectures, which starts when a push to `master` touches the
+application, or when a release is published.
 
 ## References
 

@@ -118,20 +118,24 @@ The entrypoint runs in order:
 
 ### Bare Metal
 
-Fetch the release tag you are upgrading to — the tags are listed on the
-[releases page](https://github.com/mitre/vulcan/releases), and release tags
-carry a leading `v`:
+The parentheses and `set -e` in the first two steps make each of them stop at the first command that fails. Go on
+only when a step ends with the line that it names. The running service is not touched before step 3.
+
+**1. Get the release and its tools.** The tags are listed on the
+[releases page](https://github.com/mitre/vulcan/releases), and release tags carry a leading `v`:
 
 ```bash
+(
+set -e
 git fetch --tags origin
 git checkout "v${VULCAN_VERSION}"     # e.g. VULCAN_VERSION=2.5.0
-
 mise install node                     # Node.js at the version in mise.lock; npm comes with it
 bundle install
+echo "Release ready"
+)
 ```
 
-Then run the upgrade in the same terminal. The parentheses and `set -e` make it stop at the first step that
-fails, so that a half-finished upgrade is never started:
+**2. Upgrade,** in the same terminal:
 
 ```bash
 (
@@ -147,13 +151,17 @@ bundle exec rake db:prepare           # Run migrations
 # Rebuild the assets and the documentation site. The setting skips a second install of the npm packages
 SKIP_YARN_INSTALL=1 bundle exec rails assets:precompile
 bundle exec rake upgrade:verify       # Confirm success
-sudo systemctl restart vulcan         # Run the new version
-echo "Upgrade finished"
+echo "Upgrade ready"
 )
 ```
 
-Without `Upgrade finished` at the end, the last message names the step that failed, and the old version is
-still running.
+**3. Start the new version,** but only when the verification said `All checks passed.` It lists problems without
+stopping, so read its output first:
+
+```bash
+sudo systemctl restart vulcan
+sudo systemctl status vulcan
+```
 
 This sequence assumes your Ruby, Bundler and Node.js already match what the
 release pins. **Check that first** — see the version-specific section for the

@@ -544,31 +544,14 @@ find /var/www/vulcan -type f -exec chmod 644 {} \;
 ## Maintenance Commands
 
 ```bash
-# Update application (master is the default branch; use a release tag for production)
+# Clear cache, with the service's settings
 cd /var/www/vulcan
-git pull origin master
-mise install node
-bundle install
-
-# Stops at the first step that fails. A new shell does not have the service's settings; without them
-# Rails uses the development database
-(
-set -e
-set -a; . ./.env.production; set +a
-[ "$RAILS_ENV" = production ] || { echo "RAILS_ENV is not production"; exit 1; }
-npm ci
-bundle exec rails db:migrate
-SKIP_YARN_INSTALL=1 bundle exec rails assets:precompile
-sudo systemctl restart vulcan
-echo "Update finished"
-)
-
-# Clear cache
-bundle exec rails tmp:cache:clear
+( set -a; . ./.env.production; set +a; bundle exec rails tmp:cache:clear )
 
 # Database maintenance (PostgreSQL autovacuum handles this routinely)
 psql -U vulcan_user -h localhost -d vulcan_production -c 'VACUUM ANALYZE'
 ```
 
-See the [Upgrade Guide](upgrade-guide.md) for version-specific steps — `rake upgrade:preflight`
+To update the application, follow [Bare Metal](upgrade-guide.md#bare-metal) in the Upgrade Guide. It also has
+the version-specific steps — `rake upgrade:preflight`
 reports what a given upgrade will change before you apply it.
