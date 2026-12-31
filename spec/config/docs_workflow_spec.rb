@@ -53,10 +53,12 @@ RSpec.describe 'Documentation site in continuous integration' do
     end
   end
 
-  # The settings specs guard the site's packages, so they run for those as well.
-  it 'has its packages checked by the main workflow' do
-    started = %w[docs/package.json docs/package-lock.json docs/.npmrc app/models/user.rb Dockerfile]
-    not_started = %w[docs/site/index.md README.md .github/workflows/docs.yml]
+  # The settings specs read the site's packages and every workflow, so they run
+  # for those as well.
+  it 'has its packages and the workflows checked by the main workflow' do
+    started = %w[docs/package.json docs/package-lock.json docs/.npmrc app/models/user.rb Dockerfile] +
+              tracked('.github/workflows')
+    not_started = %w[docs/site/index.md README.md]
     %w[push pull_request].each do |event|
       paths = workflow('ci.yml').fetch(true).dig(event, 'paths').to_a
       expect(started.reject { |file| starts?(paths, file) }).to be_empty, event

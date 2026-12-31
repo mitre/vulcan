@@ -4,32 +4,24 @@ on:
   push:
     branches: [master]
     # The last pattern that matches decides. The packages of the documentation
-    # site are checked here too.
+    # site and every workflow are checked here too.
     paths:
       - '**'
       - '!docs/**'
       - '!*.md'
       - '!LICENSE'
-      - '!.github/workflows/docs.yml'
-      - '!.github/workflows/push-to-docker.yml'
-      - '!.github/workflows/push-to-docker-main.yml'
-      - '!.github/workflows/dependabot.yml'
       - 'docs/package.json'
       - 'docs/package-lock.json'
       - 'docs/.npmrc'
   pull_request:
     branches: [master]
     # The last pattern that matches decides. The packages of the documentation
-    # site are checked here too.
+    # site and every workflow are checked here too.
     paths:
       - '**'
       - '!docs/**'
       - '!*.md'
       - '!LICENSE'
-      - '!.github/workflows/docs.yml'
-      - '!.github/workflows/push-to-docker.yml'
-      - '!.github/workflows/push-to-docker-main.yml'
-      - '!.github/workflows/dependabot.yml'
       - 'docs/package.json'
       - 'docs/package-lock.json'
       - 'docs/.npmrc'
