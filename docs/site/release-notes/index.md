@@ -21,14 +21,16 @@ All Vulcan releases with changelogs and migration notes.
 
 ## Upgrade Notes
 
-When upgrading between versions:
+For a development checkout, use the steps below only if the target release includes
+`package-lock.json` at the repository root. For older releases, follow the instructions shipped
+with the target tag, such as the [v2.4.2 upgrade guide](https://github.com/mitre/vulcan/blob/v2.4.2/docs/site/deployment/upgrade-guide.md).
 
 1. **Read the release notes** for your target version
 2. **Run database migrations**: `bundle exec rails db:migrate`
 3. **Rebuild assets and the documentation site**: `npm ci && npm run build && bundle exec rails docs:build`
 4. **Run tests**: `bin/parallel_rspec spec/ && npm run test:unit`
 
-These steps are for a development checkout. For a production server without containers, follow the
+For a production server without containers, follow the
 [bare-metal upgrade](../deployment/upgrade-guide.md#bare-metal), which loads the production settings first.
 
 For Docker deployments, pull the new image and restart. Migrations run automatically via `db:prepare` in the entrypoint.
