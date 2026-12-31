@@ -262,6 +262,22 @@ upgrades; any version change not listed above.
 **After the merge:** watch the first Heroku deployment. Then `feat/rpm-packaging` takes `master` in and
 updates the comments in `mise.ruby33.toml` and `mise.ruby40.toml`.
 
+## What was built (2026-12-30)
+
+All six decisions are in place, on the branch `chore/npm-move`. What differs from the plan:
+
+* **The check that keeps Yarn out** is one example in the consistency spec, not a port of Heimdall's
+  script.
+* **The documentation site's build tools** moved to `dependencies` as well. The first trial had installed
+  that site with an extra option, which hid that its build fails with `NODE_ENV=production`.
+* **The Git hooks** install only when a `package.json` or a lockfile changed, because `npm ci` empties
+  `node_modules` each time. They look at both packages.
+* **`docs/.npmrc`** is new: npm reads the settings of the package it installs.
+* **`image-size` stays at 0.5.5.** npm had moved it because that version is marked deprecated.
+* **`bin/setup`** builds the documentation site, which the full RSpec suite needs.
+
+Not proven before the push: the workflows on GitHub, the amd64 image, and a real Heroku deployment.
+
 ## References
 
 * npm: [npm ci](https://docs.npmjs.com/cli/v11/commands/npm-ci/),
