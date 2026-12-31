@@ -67,8 +67,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    # npm writes node_modules/.package-lock.json at the end of an install, so
-    # the packages are installed again only when the lockfile is newer.
+    # npm writes node_modules/.package-lock.json at the end of an install. The
+    # packages are installed again only when one of the three files that decide
+    # about them is newer.
     # Setup steps run sequentially in the foreground; `bash -e` aborts the
     # container if any of them fail, so a failed db:prepare surfaces as a dead
     # container instead of a booted server that raises PendingMigrationError on
@@ -78,7 +79,9 @@ services:
     command: >
       bash -ec "rm -f tmp/pids/server.pid;
       bin/rails db:prepare;
-      [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci --strict-allow-scripts;
+      [ node_modules/.package-lock.json -nt package-lock.json ] &&
+      [ node_modules/.package-lock.json -nt package.json ] &&
+      [ node_modules/.package-lock.json -nt .npmrc ] || npm ci --strict-allow-scripts;
       npm run build;
       npm run build:watch &
       exec bundle exec rails server -b 0.0.0.0 -p 3000"

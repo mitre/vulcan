@@ -115,7 +115,7 @@ RSpec.describe 'Production image prune' do
     segment = absolute_marker ? block[0, absolute_marker] : block
     start = segment.index('rm -rf')
 
-    raise 'Dockerfile cleanup no longer starts with an rm -rf prune — update this guard' if start.nil?
+    raise ArgumentError, 'Dockerfile cleanup no longer starts with an rm -rf prune — update this guard' if start.nil?
 
     segment[start..].strip.sub(/&&\s*\z/, '')
   end
@@ -123,7 +123,7 @@ RSpec.describe 'Production image prune' do
   # The RUN instruction that prunes the tree after precompiling assets.
   def build_cleanup_run_block
     run_blocks.find { |block| block.include?('assets:precompile') } ||
-      raise('No asset-precompiling RUN instruction found in the Dockerfile')
+      raise(ArgumentError, 'No asset-precompiling RUN instruction found in the Dockerfile')
   end
 
   # Every RUN instruction, with its line continuations joined into one line.

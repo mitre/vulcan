@@ -29,6 +29,9 @@
     },
     "mdast-util-to-hast": "^13.2.1"
   },
+  "engines": {
+    "node": "24.x"
+  },
   "devEngines": {
     "packageManager": {
       "name": "npm",

@@ -109,6 +109,11 @@ RSpec.describe 'Toolchain version consistency' do
       expect(package_json.dig('engines', 'node')).to eq("#{major}.x")
     end
 
+    it 'is the release line that the documentation site requires too' do
+      docs = JSON.parse(Rails.root.join('docs/package.json').read)
+      expect(docs.dig('engines', 'node')).to eq("#{major}.x")
+    end
+
     it 'is the release the image installs' do
       expect(dockerfile_args['NODE_VERSION']).to eq(version)
       expect(bake_default('VULCAN_NODE_VERSION')).to eq(version)
@@ -349,6 +354,52 @@ RSpec.describe 'Toolchain version consistency' do
 
     # Rails would run `npm install` again before the asset build, and that one
     # may change the lockfile.
+    # The development container's own install line, run in a scratch folder with
+    # a stand-in for npm. npm writes node_modules/.package-lock.json last, so a
+    # newer source file means that the packages are out of date.
+    describe 'at the start of the development container' do
+      def installs?(newer: nil, installed: true)
+        Dir.mktmpdir do |dir|
+          root = Pathname(dir)
+          root.join('bin').mkpath
+          root.join('bin/npm').write("#!/bin/sh\necho \"npm $*\"\n")
+          root.join('bin/npm').chmod(0o755)
+          sources.each { |file| touch(root.join(file), file == newer ? 60 : -60) }
+          touch(root.join('node_modules/.package-lock.json'), 0) if installed
+          output, status = Open3.capture2e({ 'PATH' => "#{root.join('bin')}:#{ENV.fetch('PATH')}" },
+                                           'bash', '-ec', install_line, chdir: dir)
+          expect(status).to be_success, output
+          output.include?('npm ci --strict-allow-scripts')
+        end
+      end
+
+      def touch(path, seconds)
+        path.dirname.mkpath
+        path.write('')
+        time = Time.current.to_i + seconds
+        File.utime(time, time, path)
+      end
+
+      let(:sources) { %w[package.json package-lock.json .npmrc] }
+      let(:install_line) do
+        compose = YAML.safe_load_file(Rails.root.join('docker-compose.dev.yml'), aliases: true)
+        compose['services'].values.filter_map { |service| service['command'] }.join
+                           .split(';').find { |line| line.include?('npm ci') }.strip
+      end
+
+      it 'installs nothing when nothing changed' do
+        expect(installs?).to be(false)
+      end
+
+      it 'installs when there are no packages yet' do
+        expect(installs?(installed: false)).to be(true)
+      end
+
+      it 'installs when any file that decides about the packages is newer' do
+        expect(sources.select { |file| installs?(newer: file) }).to eq(sources)
+      end
+    end
+
     it 'does not let asset precompilation install the packages again' do
       expect(dockerfile[/^.*rails assets:precompile/]).to include('SKIP_YARN_INSTALL=1')
     end
