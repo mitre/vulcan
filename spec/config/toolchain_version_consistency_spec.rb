@@ -372,19 +372,23 @@ RSpec.describe 'Toolchain version consistency' do
     # a stand-in for npm. npm writes node_modules/.package-lock.json last, so a
     # newer source file means that the packages are out of date.
     describe 'at the start of the development container' do
-      def installs?(newer: nil, installed: true)
+      def run_install(newer: nil, installed: true, missing: nil)
         Dir.mktmpdir do |dir|
           root = Pathname(dir)
           root.join('bin').mkpath
           root.join('bin/npm').write("#!/bin/sh\necho \"npm $*\"\n")
           root.join('bin/npm').chmod(0o755)
-          sources.each { |file| touch(root.join(file), file == newer ? 60 : -60) }
+          sources.excluding(missing).each { |file| touch(root.join(file), file == newer ? 60 : -60) }
           touch(root.join('node_modules/.package-lock.json'), 0) if installed
-          output, status = Open3.capture2e({ 'PATH' => "#{root.join('bin')}:#{ENV.fetch('PATH')}" },
-                                           'bash', '-ec', install_line, chdir: dir)
-          expect(status).to be_success, output
-          output.include?('npm ci --strict-allow-scripts')
+          Open3.capture2e({ 'PATH' => "#{root.join('bin')}:#{ENV.fetch('PATH')}" },
+                          'bash', '-ec', install_line, chdir: dir)
         end
+      end
+
+      def installs?(**)
+        output, status = run_install(**)
+        expect(status).to be_success, output
+        output.include?('npm ci --strict-allow-scripts')
       end
 
       def touch(path, seconds)
@@ -398,7 +402,7 @@ RSpec.describe 'Toolchain version consistency' do
       let(:install_line) do
         compose = YAML.safe_load_file(Rails.root.join('docker-compose.dev.yml'), aliases: true)
         compose['services'].values.filter_map { |service| service['command'] }.join
-                           .split(';').find { |line| line.include?('npm ci') }.strip
+                           .split('bin/rails db:prepare;').last.split('npm run build;').first
       end
 
       it 'installs nothing when nothing changed' do
@@ -411,6 +415,14 @@ RSpec.describe 'Toolchain version consistency' do
 
       it 'installs when any file that decides about the packages is newer' do
         expect(sources.select { |file| installs?(newer: file) }).to eq(sources)
+      end
+
+      it 'stops when any required input is missing' do
+        sources.each do |file|
+          output, status = run_install(missing: file)
+          expect(status).not_to be_success, file
+          expect(output).to include(file)
+        end
       end
     end
 
