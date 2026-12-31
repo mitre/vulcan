@@ -162,7 +162,9 @@ Documentation deploys when changes are pushed to `master` or `main` in the `docs
 
 ### Manual
 
-Trigger via GitHub Actions → "Deploy VitePress Documentation" → "Run workflow".
+GitHub Actions → "Deploy VitePress Documentation" → "Run workflow" builds the site and tests it in a browser. It does
+not publish it: only a push does. To publish the same content again, open the last run that a push started and choose
+"Re-run all jobs".
 
 ## Content Guidelines
 

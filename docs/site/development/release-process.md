@@ -126,9 +126,9 @@ bundle exec rake version:sync          # rewrites package.json and package-lock.
 
 `lib/vulcan/version.rb` reads `VERSION` at load time and strips the `v` prefix, so `Vulcan::VERSION == "2.5.0"`. **It needs no edit.**
 
-### 4. Update the four docs version surfaces
+### 4. Update the version in the documents
 
-`spec/config/docs_version_consistency_spec.rb` compares every "latest release" surface in the docs against `Vulcan::VERSION`. Bumping `VERSION` without these four edits turns four examples red, so CI fails on your bump commit.
+`spec/config/docs_version_consistency_spec.rb` compares every place below with `Vulcan::VERSION`. Bumping `VERSION` without these edits turns its examples red, so CI fails on your bump commit.
 
 | # | File | What to change |
 |---|------|----------------|
@@ -136,6 +136,8 @@ bundle exec rake version:sync          # rewrites package.json and package-lock.
 | 2 | `docs/site/release-notes/index.md` | Move the old entry from `## Current Release` down into `## Previous Releases`, and add the new `- **[v2.5.0](v2.5.0)** — …` bullet under `## Current Release`. |
 | 3 | `docs/.vitepress/config.mjs` | In the version nav dropdown (around line 219): change `text: "v2.4.2"` to `text: "v2.5.0"`, repoint `{ text: "Release Notes", link: "/release-notes/v2.5.0" }`, and insert the previous version as its own item below it. |
 | 4 | `docs/site/release-notes/v2.5.0.md` | **Create this page.** The spec asserts `docs/site/release-notes/v<version>.md` exists. Copy the structure of the previous release's page. |
+| 5 | `README.md` | The `### Latest Release` line: the version in the text and in the link. |
+| 6 | `doc/openapi/` | `info.version` in `openapi.yaml`, and the example in `paths/api_version.yaml` and in `components/schemas/VersionResponse.yaml`. Then run `npm run openapi:bundle`, which writes `doc/openapi.yaml`. |
 
 Verify before pushing:
 
@@ -184,7 +186,10 @@ git add VERSION package.json package-lock.json CHANGELOG.md \
         docs/site/index.md \
         docs/site/release-notes/index.md \
         docs/site/release-notes/v2.5.0.md \
-        docs/.vitepress/config.mjs
+        docs/.vitepress/config.mjs \
+        README.md doc/openapi.yaml doc/openapi/openapi.yaml \
+        doc/openapi/paths/api_version.yaml \
+        doc/openapi/components/schemas/VersionResponse.yaml
 git commit -s -m "chore: bump version to v2.5.0"
 git push origin release/v2.5.0
 ```
@@ -359,10 +364,10 @@ git commit -s -m "fix: correct critical issue in rule export"
 # bump, as in steps 3-5 above
 echo "v2.5.1" > VERSION
 bundle exec rake version:sync
-# ... edit the four docs surfaces, CHANGELOG.md, and
+# ... edit the places of step 4 and CHANGELOG.md, and
 # ... create docs/site/release-notes/v2.5.1.md
 
-git add VERSION package.json package-lock.json CHANGELOG.md docs/
+git add VERSION package.json package-lock.json CHANGELOG.md README.md doc/openapi.yaml doc/openapi/ docs/
 git commit -s -m "chore: bump version to v2.5.1"
 git push origin hotfix/v2.5.1
 ```
@@ -382,3 +387,5 @@ Open the PR, merge to `master`, wait for green CI, then publish the release as i
 | `docs/site/release-notes/index.md` | **You edit it.** | `docs_version_consistency_spec.rb` |
 | `docs/.vitepress/config.mjs` | **You edit it.** | `docs_version_consistency_spec.rb` |
 | `docs/site/release-notes/v<version>.md` | **You create it.** | `docs_version_consistency_spec.rb` |
+| `README.md` | **You edit it.** | `docs_version_consistency_spec.rb` |
+| `doc/openapi/` | **You edit it,** then `npm run openapi:bundle`. | `docs_version_consistency_spec.rb` |

@@ -44,6 +44,26 @@ RSpec.describe 'docs/site version consistency' do
     match && [match[1], match[2]]
   end
 
+  # Every version that the API description states about this release: the
+  # document's own, and the examples of the version endpoint.
+  def api_description_versions
+    document = YAML.safe_load_file(Rails.root.join('doc/openapi.yaml'), aliases: true)
+    answer = document.dig('paths', '/api/version', 'get', 'responses', '200', 'content', 'application/json')
+    { 'info.version' => document.dig('info', 'version'),
+      'the example in api_version.yaml' => answer['examples'].values.map { |example| example.dig('value', 'version') },
+      'the example in VersionResponse.yaml' => document.dig('components', 'schemas', 'VersionResponse',
+                                                            'properties', 'version', 'example') }
+  end
+
+  it 'README names the current code version as the latest release' do
+    named = Rails.root.join('README.md').read[/^### Latest Release: .*$/].to_s.scan(/v(\d+\.\d+\.\d+)/).flatten
+    expect(named).to eq([Vulcan::VERSION] * 2), "README.md 'Latest Release' names #{named.inspect}"
+  end
+
+  it 'API description states the current code version' do
+    api_description_versions.each { |place, version| expect(Array(version)).to eq([Vulcan::VERSION]), place }
+  end
+
   it 'landing page advertises the current code version as the latest release' do
     expect(landing_current_version).to eq(Vulcan::VERSION),
                                        "docs/site/index.md 'Current Version' is " \
