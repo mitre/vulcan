@@ -26,7 +26,7 @@ module Upgrade
       # dotenv-rails is in the bundle, and reads the files, in development and
       # test only.
       def from_files(root)
-        environment = ENV['RAILS_ENV'] || ENV['RACK_ENV'] || 'development'
+        environment = ENV.fetch('RAILS_ENV') { ENV.fetch('RACK_ENV', 'development') }
         return {} unless %w[development test].include?(environment)
 
         require 'dotenv'
