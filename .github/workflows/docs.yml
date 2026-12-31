@@ -7,12 +7,22 @@ on:
       - main
     paths:
       - 'docs/**'
+      # Documents of the repository's root that the site shows through links
+      - 'CHANGELOG.md'
+      - 'CODE_OF_CONDUCT.md'
+      - 'CONTRIBUTING.md'
+      - 'ENVIRONMENT_VARIABLES.md'
+      - 'LICENSE.md'
+      - 'NOTICE.md'
+      - 'ROADMAP.md'
+      - 'SECURITY.md'
       - 'doc/openapi.yaml'
       - 'doc/openapi/**'
       - '.github/workflows/docs.yml'
   # Build-only check on PRs: a dead link (or any docs build failure) is caught
-  # in the pipeline BEFORE it reaches a Heroku deploy preview. Uses the same
-  # locked (npm ci) deps as the deploy build, so it reproduces Heroku exactly.
+  # in the pipeline BEFORE it reaches a Heroku deploy preview. It installs the
+  # locked packages, as Heroku does. Heroku builds the copy that the application
+  # serves (`rails docs:build`), which has another base path.
   # The Pages/deploy steps stay push-only (guarded below).
   pull_request:
     branches:
@@ -20,6 +30,15 @@ on:
       - main
     paths:
       - 'docs/**'
+      # Documents of the repository's root that the site shows through links
+      - 'CHANGELOG.md'
+      - 'CODE_OF_CONDUCT.md'
+      - 'CONTRIBUTING.md'
+      - 'ENVIRONMENT_VARIABLES.md'
+      - 'LICENSE.md'
+      - 'NOTICE.md'
+      - 'ROADMAP.md'
+      - 'SECURITY.md'
       - 'doc/openapi.yaml'
       - 'doc/openapi/**'
       - '.github/workflows/docs.yml'

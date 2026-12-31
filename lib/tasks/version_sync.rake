@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Sync the VERSION file to package.json and package-lock.json.
-# Run after bumping the VERSION file (or let release-please handle it).
+# Run after bumping the VERSION file.
 namespace :version do
   desc 'Sync VERSION file to package.json and package-lock.json'
   task sync: :environment do

@@ -40,6 +40,7 @@
       "size": "basic"
     }
   },
+  "addons": ["heroku-postgresql:essential-0"],
   "environments": {
     "review": {
       "addons": ["heroku-postgresql:essential-0"],

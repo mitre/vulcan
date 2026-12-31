@@ -170,7 +170,7 @@ jobs:
         id: docs-cache
         with:
           path: docs/.vitepress/dist
-          key: docs-build-${{ hashFiles('docs/site/**', 'docs/.vitepress/**', 'docs/package.json', 'docs/package-lock.json', 'doc/openapi/**', 'doc/openapi.yaml', 'package.json', 'package-lock.json', 'lib/docs_site.rb', 'lib/tasks/docs_site.rake') }}
+          key: docs-build-${{ hashFiles('docs/site/**', 'docs/.vitepress/**', 'docs/package.json', 'docs/package-lock.json', 'doc/openapi/**', 'doc/openapi.yaml', 'package.json', 'package-lock.json', 'lib/docs_site.rb', 'lib/tasks/docs_site.rake', 'redocly.yaml', 'mise.lock', '.npmrc', 'docs/.npmrc') }}
       - name: Build documentation site
         if: steps.docs-cache.outputs.cache-hit != 'true'
         run: bundle exec rails docs:build

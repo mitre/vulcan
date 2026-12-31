@@ -262,8 +262,8 @@ RSpec.describe 'Toolchain version consistency' do
     it 'installs each package again when a checkout or a merge changes it' do
       %w[post-checkout post-merge].each do |hook|
         expect(hook_commands(hook)).to include(
-          %r{ -- package\.json package-lock\.json \|\| npm ci },
-          %r{ -- docs/package\.json docs/package-lock\.json \|\| \(cd docs && npm ci }
+          %r{ -- package\.json package-lock\.json \.npmrc \|\| npm ci },
+          %r{ -- docs/package\.json docs/package-lock\.json docs/\.npmrc \|\| \(cd docs && npm ci }
         ), hook
       end
     end
@@ -352,8 +352,6 @@ RSpec.describe 'Toolchain version consistency' do
       end
     end
 
-    # Rails would run `npm install` again before the asset build, and that one
-    # may change the lockfile.
     # The development container's own install line, run in a scratch folder with
     # a stand-in for npm. npm writes node_modules/.package-lock.json last, so a
     # newer source file means that the packages are out of date.
@@ -400,6 +398,8 @@ RSpec.describe 'Toolchain version consistency' do
       end
     end
 
+    # Rails would run `npm install` again before the asset build, and that one
+    # may change the lockfile.
     it 'does not let asset precompilation install the packages again' do
       expect(dockerfile[/^.*rails assets:precompile/]).to include('SKIP_YARN_INSTALL=1')
     end
@@ -462,6 +462,7 @@ RSpec.describe 'Toolchain version consistency' do
       sources, = Open3.capture2('git', 'ls-files', 'docs/site', 'docs/.vitepress', 'docs/package.json',
                                 'docs/package-lock.json', 'doc/openapi', 'doc/openapi.yaml', 'package.json',
                                 'package-lock.json', 'lib/docs_site.rb', 'lib/tasks/docs_site.rake',
+                                'redocly.yaml', 'mise.lock', '.npmrc', 'docs/.npmrc',
                                 chdir: Rails.root.to_s)
       missed = sources.lines(chomp: true).reject do |file|
         patterns.any? { |pattern| File.fnmatch?(pattern, file, File::FNM_PATHNAME | File::FNM_DOTMATCH) }
@@ -469,11 +470,26 @@ RSpec.describe 'Toolchain version consistency' do
       expect(missed).to be_empty
     end
 
+    # The site publishes some documents of the repository's root through links,
+    # so a change to one of those has to publish the site again.
+    it 'publishes the documentation site when a document outside docs/ that it shows changes' do
+      links, = Open3.capture2('git', 'ls-files', '-s', 'docs/site', chdir: Rails.root.to_s)
+      shown = links.lines(chomp: true).select { |line| line.start_with?('120000') }.map do |line|
+        Rails.root.join(line.split("\t").last).realpath.relative_path_from(Rails.root).to_s
+      end
+      expect(shown).to include('ENVIRONMENT_VARIABLES.md')
+      workflow = YAML.safe_load_file(Rails.root.join('.github/workflows/docs.yml'), aliases: true)
+      %w[push pull_request].each do |event|
+        paths = workflow.fetch(true).dig(event, 'paths')
+        expect(shown.reject { |file| paths.any? { |path| File.fnmatch?(path, file) } }).to be_empty, event
+      end
+    end
+
     # The documentation has a workflow of its own, but these checks guard its
     # packages too. As on GitHub, the last pattern that matches decides.
     it 'runs these checks when the packages of the documentation site change' do
       workflow = YAML.safe_load_file(Rails.root.join('.github/workflows/ci.yml'), aliases: true)
-      started = %w[docs/package.json docs/package-lock.json app/models/user.rb Dockerfile]
+      started = %w[docs/package.json docs/package-lock.json docs/.npmrc app/models/user.rb Dockerfile]
       not_started = %w[docs/site/index.md README.md .github/workflows/docs.yml]
       %w[push pull_request].each do |event|
         paths = workflow.fetch(true).dig(event, 'paths').to_a
