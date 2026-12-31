@@ -33,6 +33,11 @@
     "node": "24.x"
   },
   "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "24.x",
+      "onFail": "error"
+    },
     "packageManager": {
       "name": "npm",
       "version": ">=11.19.0",

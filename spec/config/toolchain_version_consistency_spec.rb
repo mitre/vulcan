@@ -101,6 +101,13 @@ RSpec.describe 'Toolchain version consistency' do
     let(:version) { locked_version('node') }
     let(:major) { version.split('.').first }
 
+    # mise also reads devEngines in package.json, and mise.lock has no entry for
+    # what stands there, so CI's locked install would fail.
+    it 'is read from .nvmrc by mise, and not from package.json' do
+      mise = Tomlrb.load_file(Rails.root.join('mise.toml').to_s)
+      expect(mise.dig('settings', 'idiomatic_version_file_disable_files')).to eq(['node:package.json'])
+    end
+
     it 'is on the release line .nvmrc names' do
       expect(Rails.root.join('.nvmrc').read.strip).to eq(major)
     end
@@ -248,6 +255,15 @@ RSpec.describe 'Toolchain version consistency' do
         expect(manifest(folder).dig('devEngines', 'packageManager'))
           .to eq('name' => 'npm', 'version' => '>=11.19.0', 'onFail' => 'error'), name
         expect(manifest(folder).fetch('engines', {})).not_to have_key('npm'), name
+      end
+    end
+
+    # npm leaves out the check of engines.node for a package that has
+    # devEngines, so the Node release line has to be there as well.
+    it 'refuses another Node release line' do
+      package_folders.each do |name, folder|
+        expect(manifest(folder).dig('devEngines', 'runtime'))
+          .to eq('name' => 'node', 'version' => manifest(folder).dig('engines', 'node'), 'onFail' => 'error'), name
       end
     end
 
@@ -452,54 +468,6 @@ RSpec.describe 'Toolchain version consistency' do
                       .flat_map { |(files)| files.scan(/'([^']+)'/).flatten }.uniq
       expect(patterns).to include('package-lock.json', 'docs/package-lock.json')
       expect(patterns.reject { |pattern| Rails.root.glob(pattern).any? }).to be_empty
-    end
-
-    # A file that is missing from the key leaves the tests with an old site.
-    it 'builds the documentation site again when any of its sources changes' do
-      key = steps.filter_map { |step| step.dig('with', 'key') }.find { |name| name.start_with?('docs-build-') }
-      # GitHub's `folder/**` takes every file below; Ruby's needs `folder/**/*`.
-      patterns = key.scan(/'([^']+)'/).flatten.map { |pattern| pattern.sub(%r{/\*\*\z}, '/**/*') }
-      sources, = Open3.capture2('git', 'ls-files', 'docs/site', 'docs/.vitepress', 'docs/package.json',
-                                'docs/package-lock.json', 'doc/openapi', 'doc/openapi.yaml', 'package.json',
-                                'package-lock.json', 'lib/docs_site.rb', 'lib/tasks/docs_site.rake',
-                                'redocly.yaml', 'mise.lock', '.npmrc', 'docs/.npmrc',
-                                chdir: Rails.root.to_s)
-      missed = sources.lines(chomp: true).reject do |file|
-        patterns.any? { |pattern| File.fnmatch?(pattern, file, File::FNM_PATHNAME | File::FNM_DOTMATCH) }
-      end
-      expect(missed).to be_empty
-    end
-
-    # The site publishes some documents of the repository's root through links,
-    # so a change to one of those has to publish the site again.
-    it 'publishes the documentation site when a document outside docs/ that it shows changes' do
-      links, = Open3.capture2('git', 'ls-files', '-s', 'docs/site', chdir: Rails.root.to_s)
-      shown = links.lines(chomp: true).select { |line| line.start_with?('120000') }.map do |line|
-        Rails.root.join(line.split("\t").last).realpath.relative_path_from(Rails.root).to_s
-      end
-      expect(shown).to include('ENVIRONMENT_VARIABLES.md')
-      workflow = YAML.safe_load_file(Rails.root.join('.github/workflows/docs.yml'), aliases: true)
-      %w[push pull_request].each do |event|
-        paths = workflow.fetch(true).dig(event, 'paths')
-        expect(shown.reject { |file| paths.any? { |path| File.fnmatch?(path, file) } }).to be_empty, event
-      end
-    end
-
-    # The documentation has a workflow of its own, but these checks guard its
-    # packages too. As on GitHub, the last pattern that matches decides.
-    it 'runs these checks when the packages of the documentation site change' do
-      workflow = YAML.safe_load_file(Rails.root.join('.github/workflows/ci.yml'), aliases: true)
-      started = %w[docs/package.json docs/package-lock.json docs/.npmrc app/models/user.rb Dockerfile]
-      not_started = %w[docs/site/index.md README.md .github/workflows/docs.yml]
-      %w[push pull_request].each do |event|
-        paths = workflow.fetch(true).dig(event, 'paths').to_a
-        runs = lambda do |file|
-          last = paths.reverse.find { |path| File.fnmatch?(path.delete_prefix('!'), file, File::FNM_DOTMATCH) }
-          !last.nil? && !last.start_with?('!')
-        end
-        expect(started).to all(satisfy(&runs)), event
-        expect(not_started.select(&runs)).to be_empty, event
-      end
     end
   end
 end

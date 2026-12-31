@@ -11,4 +11,7 @@ min_version = "2026.11.5"
 
 [settings]
 idiomatic_version_file_enable_tools = ["ruby", "node"]
+# npm reads the Node.js release line in package.json (devEngines); mise keeps to
+# .nvmrc, whose entry mise.lock records.
+idiomatic_version_file_disable_files = ["node:package.json"]
 lockfile = true
