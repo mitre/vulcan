@@ -132,7 +132,8 @@ ask for. If `mise --version` finds nothing, install it first, as the user that b
 (
 set -e
 # Stop when a file of the release was changed on this server: see "Your own settings files" below
-[ -z "$(git status --porcelain --untracked-files=no)" ] || { git status --short --untracked-files=no; exit 1; }
+changed=$(git status --porcelain --untracked-files=no)
+[ -z "$changed" ] || { echo "$changed"; exit 1; }
 git fetch --tags origin
 git checkout "v${VULCAN_VERSION}"     # e.g. VULCAN_VERSION=2.5.0
 mise trust
