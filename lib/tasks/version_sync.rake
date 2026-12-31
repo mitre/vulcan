@@ -8,18 +8,27 @@ namespace :version do
     require_relative '../vulcan/version'
     version = Vulcan::VERSION
 
-    # npm writes the version to package.json and to both places in its lockfile.
-    command = ['npm', 'version', version, '--no-git-tag-version', '--allow-same-version']
-    raise "npm version failed: #{command.join(' ')}" unless system(*command, chdir: Rails.root.to_s)
-
-    # npm reports success even when it could not read or write the lockfile.
+    # npm writes the manifest first and silently ignores lockfile errors.
+    lock_path = Rails.root.join('package-lock.json')
     begin
-      lockfile = JSON.parse(Rails.root.join('package-lock.json').read)
-    rescue Errno::ENOENT, JSON::ParserError => e
-      raise "package-lock.json was not updated: #{e.message}"
+      originals = [Rails.root.join('package.json'), lock_path].index_with(&:binread)
+      JSON.parse(originals.fetch(lock_path))
+    rescue SystemCallError, JSON::ParserError => e
+      raise "Cannot sync package.json and package-lock.json: #{e.message}"
     end
-    locked = [lockfile['version'], lockfile.dig('packages', '', 'version')]
-    raise "package-lock.json is at #{locked.inspect}, not at #{version}" unless locked.all?(version)
+
+    begin
+      command = ['npm', 'version', version, '--no-git-tag-version', '--allow-same-version']
+      raise "npm version failed: #{command.join(' ')}" unless system(*command, chdir: Rails.root.to_s)
+
+      lockfile = JSON.parse(lock_path.read)
+      locked = [lockfile['version'], lockfile.dig('packages', '', 'version')]
+      raise "package-lock.json is at #{locked.inspect}, not at #{version}" unless locked.all?(version)
+    rescue StandardError
+      # An unchanged file may be read-only.
+      originals.each { |path, content| path.binwrite(content) unless path.file? && path.binread == content }
+      raise
+    end
 
     puts "package.json and package-lock.json are at #{version}"
   end

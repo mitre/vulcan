@@ -63,6 +63,10 @@ RSpec.describe 'application version' do
        lockfile['version'], lockfile.dig('packages', '', 'version')]
     end
 
+    def package_contents(root)
+      root.glob('package*.json').index_with(&:binread)
+    end
+
     it 'writes the version to package.json and to both places in package-lock.json' do
       in_copy_at('0.0.1') do |root|
         expect { Rake::Task['version:sync'].invoke }.to output.to_stdout_from_any_process
@@ -85,15 +89,32 @@ RSpec.describe 'application version' do
       end
     end
 
-    # npm reports success although it could not update the lockfile.
-    { 'cannot be read' => ->(lockfile) { lockfile.write('not json') }, 'is missing' => :delete.to_proc }
-      .each do |state, damage|
-      it "stops when the lockfile #{state}" do
+    # npm exits successfully even when there is no root package to update.
+    {
+      'is missing' => :delete.to_proc,
+      'is invalid' => ->(lockfile) { lockfile.write('not json') },
+      'has no root package' => ->(lockfile) { lockfile.write('{}') }
+    }.each do |state, damage|
+      it "leaves both files unchanged when the lockfile #{state}" do
         in_copy_at('0.0.1') do |root|
           damage.call(root.join('package-lock.json'))
-          expect { expect { Rake::Task['version:sync'].invoke }.to raise_error(RuntimeError, /package-lock\.json/) }
-            .to output.to_stdout_from_any_process
+          originals = package_contents(root)
+          expect { Rake::Task['version:sync'].invoke }.to raise_error(RuntimeError, /package-lock\.json/)
+          expect(package_contents(root)).to eq(originals)
         end
+      end
+    end
+
+    it 'restores both files when npm fails after writing them' do
+      in_copy_at('0.0.1') do |root|
+        manifest = root.join('package.json')
+        package = JSON.parse(manifest.read)
+        package['scripts']['version'] = 'exit 1'
+        manifest.write(JSON.generate(package))
+        originals = package_contents(root)
+        expect { expect { Rake::Task['version:sync'].invoke }.to raise_error(RuntimeError, /npm version/) }
+          .to output.to_stderr_from_any_process
+        expect(package_contents(root)).to eq(originals)
       end
     end
 
