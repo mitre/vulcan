@@ -224,20 +224,54 @@ dyno; see [Environment Variables](/getting-started/environment-variables).
 ```bash
 # To another plan of the same tier; `heroku addons` shows the add-on's name
 heroku addons:upgrade postgresql-example-12345 heroku-postgresql:essential-1
-
-# From an Essential plan to a Standard one: create the new database and copy
-heroku addons:create heroku-postgresql:standard-0
-heroku pg:wait
-heroku maintenance:on
-# The new database is used only when the copy worked; otherwise the app stays closed
-heroku pg:copy DATABASE_URL HEROKU_POSTGRESQL_COLOR_URL &&
-  heroku pg:promote HEROKU_POSTGRESQL_COLOR_URL &&
-  heroku maintenance:off
 ```
 
-If the copy fails, the app still has its old database: run `heroku maintenance:off` to open it again.
+From an Essential plan to a Standard one, create a new database and copy the data. A write that arrives after
+the copy has started is lost, so everything that writes has to stop first. Take one step at a time, and go on
+only when the step before worked:
 
-`heroku addons` shows the name to use in place of `HEROKU_POSTGRESQL_COLOR`. See
+1. Create the new database and wait until it is ready. `heroku addons` then shows the name to use in place of
+   `HEROKU_POSTGRESQL_COLOR`:
+   ```bash
+   heroku addons:create heroku-postgresql:standard-0
+   heroku pg:wait
+   ```
+
+2. Close the app and stop everything that writes. Maintenance mode only blocks requests: dynos and scheduled
+   jobs go on. Note the numbers that `heroku ps` shows, set each process type to `0`, and disable the jobs of
+   Heroku Scheduler if you use it:
+   ```bash
+   heroku maintenance:on
+   heroku ps
+   heroku ps:scale web=0
+   ```
+
+3. Copy the data. If this fails, the app still has its old database: go to step 6.
+   ```bash
+   heroku pg:copy DATABASE_URL HEROKU_POSTGRESQL_COLOR_URL
+   ```
+
+4. Make the new database the app's database:
+   ```bash
+   heroku pg:promote HEROKU_POSTGRESQL_COLOR_URL
+   ```
+
+5. Read the result. The command also ends without an error when the release that attaches the database failed.
+   `heroku releases` must show no failed `Attach DATABASE` release, and `heroku pg:info` must show
+   `DATABASE_URL` at the new database. If not, leave the app closed and fix the cause; `heroku releases:retry`
+   runs a failed release again:
+   ```bash
+   heroku releases
+   heroku pg:info
+   ```
+
+6. Start the dynos with the numbers from step 2, enable the scheduled jobs, and open the app:
+   ```bash
+   heroku ps:scale web=1
+   heroku maintenance:off
+   ```
+
+Keep the old database until you have checked the app. See
 [Changing the plan of a Heroku Postgres database](https://devcenter.heroku.com/articles/updating-heroku-postgres-databases).
 
 ## Maintenance

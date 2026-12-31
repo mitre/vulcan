@@ -184,6 +184,7 @@ In a checkout from before the change to npm, install again:
 
 ```bash
 mise install
+bundle install
 npm ci
 npm run build
 bundle exec rails docs:build
