@@ -128,7 +128,8 @@ heroku run du -sh */ --app your-app
 
 ### Review app database issues
 
-Review apps use `db:schema:load` (not `db:migrate`). If schema is out of date:
+A review app loads the schema once, with `db:schema:load` after its first deploy. Later deploys run
+`db:migrate`. If its schema is still out of date:
 ```bash
 # Destroy and recreate the review app
 heroku apps:destroy -a name-of-the-review-app

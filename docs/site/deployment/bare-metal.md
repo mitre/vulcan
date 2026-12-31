@@ -547,14 +547,21 @@ find /var/www/vulcan -type f -exec chmod 644 {} \;
 # Update application (master is the default branch; use a release tag for production)
 cd /var/www/vulcan
 git pull origin master
-# A new shell does not have the service's settings; without them Rails uses the development database
-set -a && . ./.env.production && set +a
-bundle install
 mise install node
+bundle install
+
+# Stops at the first step that fails. A new shell does not have the service's settings; without them
+# Rails uses the development database
+(
+set -e
+set -a; . ./.env.production; set +a
+[ "$RAILS_ENV" = production ] || { echo "RAILS_ENV is not production"; exit 1; }
 npm ci
 bundle exec rails db:migrate
 SKIP_YARN_INSTALL=1 bundle exec rails assets:precompile
 sudo systemctl restart vulcan
+echo "Update finished"
+)
 
 # Clear cache
 bundle exec rails tmp:cache:clear

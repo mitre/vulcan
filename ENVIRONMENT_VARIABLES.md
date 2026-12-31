@@ -114,7 +114,7 @@ If no admin user exists (i.e., `VULCAN_ADMIN_EMAIL` was not set), a fallback dem
 
 | Variable | Description | Default | Example |
 |----------|-------------|---------|---------|
-| `VULCAN_SEED_ADMIN_PASSWORD` | Password for every seeded demo account (admin, viewer, author, reviewer) | `12qwaszx!@QWASZX` | `SecurePass123!` |
+| `VULCAN_SEED_ADMIN_PASSWORD` | Password for every seeded demo account (admin, viewer, author, reviewer). It has to meet the [password policy](#password-policy), or seeding stops | `12qwaszx!@QWASZX` | 15 characters or more, with two each of upper case, lower case, digits and special characters |
 
 If an admin already exists from `admin:bootstrap`, the demo admin is skipped and only sample projects/users are created.
 

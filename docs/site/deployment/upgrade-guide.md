@@ -126,12 +126,20 @@ carry a leading `v`:
 git fetch --tags origin
 git checkout "v${VULCAN_VERSION}"     # e.g. VULCAN_VERSION=2.5.0
 
-# A new shell does not have the service's settings. Without them Rails uses the development database
-set -a && . ./.env.production && set +a
-echo "$RAILS_ENV"                     # Must say: production
-
-bundle install
 mise install node                     # Node.js at the version in mise.lock; npm comes with it
+bundle install
+```
+
+Then run the upgrade in the same terminal. The parentheses and `set -e` make it stop at the first step that
+fails, so that a half-finished upgrade is never started:
+
+```bash
+(
+set -e
+# A new shell does not have the service's settings. Without them Rails uses the development database
+set -a; . ./.env.production; set +a
+[ "$RAILS_ENV" = production ] || { echo "RAILS_ENV is not production"; exit 1; }
+
 npm ci
 bundle exec rake upgrade:preflight    # Review what will change
 bundle exec rake upgrade:fix          # Apply infrastructure fixes
@@ -140,7 +148,12 @@ bundle exec rake db:prepare           # Run migrations
 SKIP_YARN_INSTALL=1 bundle exec rails assets:precompile
 bundle exec rake upgrade:verify       # Confirm success
 sudo systemctl restart vulcan         # Run the new version
+echo "Upgrade finished"
+)
 ```
+
+Without `Upgrade finished` at the end, the last message names the step that failed, and the old version is
+still running.
 
 This sequence assumes your Ruby, Bundler and Node.js already match what the
 release pins. **Check that first** — see the version-specific section for the
@@ -171,7 +184,7 @@ bundler --version
 
 # Node.js — the release line in .nvmrc. npm comes with Node.js, and `npm ci`
 # refuses another release line:
-#   "npm error code EBADENGINE"
+#   "npm error code EBADDEVENGINES"
 cat .nvmrc
 node -v
 # If they differ: mise install node

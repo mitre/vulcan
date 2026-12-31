@@ -276,8 +276,9 @@ All six decisions are in place, on the branch `chore/npm-move`. What differs fro
   development container does the same for the application's package when it starts.
 * **An npm older than 11.19 is refused,** through `devEngines` in both packages. It does not know
   `allowScripts` and would run every install script. npm 10.8 and older ignore `devEngines` too, but no
-  Node.js 24 release brings one. `engines.npm` is not used: Heroku answers a range there by installing the
-  newest npm that fits.
+  Node.js 24 release brings one. The Node.js release line stands there as well, because npm no longer checks
+  `engines` in a package that has `devEngines`; `mise.toml` tells mise to keep to `.nvmrc`. `engines.npm` is
+  not used: Heroku answers a range there by installing the newest npm that fits.
 * **The setup guide** does not ask to delete `node_modules` first, because `npm ci` does that. It says to
   remove both folders only if an install still fails.
 * **`docs/.npmrc`** is new: npm reads the settings of the package it installs.
@@ -298,8 +299,8 @@ All six decisions are in place, on the branch `chore/npm-move`. What differs fro
 **Proven after the push, on 2026-12-30, with commit `477d5322`:** every check of the pull request on GitHub,
 the amd64 image included, and a Heroku review app. Heroku built it from npm's lockfiles, the only ones there
 are; it loaded its demo data, and it serves the sign-in page and the documentation. **Not proven:** the
-deployment of the documentation site to GitHub Pages, and a release, which publishes the image for both
-architectures. Both run only after a merge.
+deployment of the documentation site to GitHub Pages, which a push to `master` starts, and the image for both
+architectures, which that push and a published release start.
 
 ## References
 

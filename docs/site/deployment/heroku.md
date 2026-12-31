@@ -16,8 +16,9 @@ This guide covers deploying Vulcan to Heroku, a platform-as-a-service (PaaS) tha
 [![Deploy to Heroku](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/mitre/vulcan)
 
 ::: warning
-The app is public as soon as it is deployed, and the first person to register becomes its administrator.
-Register at once, or use the manual deployment, which creates the administrator for you.
+Use the button only to try Vulcan out. The app is public as soon as it is deployed, and the first person to
+register becomes its administrator. For anything you want to keep, use the manual deployment, which creates
+the administrator before the app opens.
 :::
 
 ### Manual Deployment
@@ -44,10 +45,13 @@ heroku config:set VULCAN_CONTACT_EMAIL=admin@example.com
 # The app's address. Heroku adds an identifier to the name, so ask for it
 heroku config:set VULCAN_APP_URL="$(heroku apps:info -s | sed -n 's#^web_url=\(.*\)/$#\1#p')"
 
-# The first administrator. The app is public from its first deploy on, and without
-# these two the first person to register would become administrator
+# The first administrator, created in step 5
 heroku config:set VULCAN_FIRST_USER_ADMIN=false
 heroku config:set VULCAN_ADMIN_EMAIL=admin@example.com
+
+# Keep the app closed until that administrator exists. Otherwise a stranger could register with that
+# address first, and step 5 would make their account the administrator
+heroku maintenance:on
 ```
 
    Add the buildpacks in this order (`app.json` lists the same three, but Heroku reads it only for Heroku Button and review apps):
@@ -75,10 +79,16 @@ Migrations run automatically via the Procfile release phase (`bundle exec rails 
    heroku run rake admin:bootstrap
    ```
 
-   Check that the output says `Admin user ... created successfully`. It also shows the generated password once;
-   sign in and change it. To choose the password yourself, set `VULCAN_ADMIN_PASSWORD` before this step. It needs
-   at least 15 characters, with two each of upper case, lower case, digits and special characters; with a weaker
-   one the output says `Failed to create admin user` and no account exists.
+   The output has to say `Admin user ... created successfully`. It also shows the generated password once. To
+   choose the password yourself, set `VULCAN_ADMIN_PASSWORD` before this step. It needs at least 15 characters,
+   with two each of upper case, lower case, digits and special characters; with a weaker one the output says
+   `Failed to create admin user` and no account exists.
+
+6. **Open the app**, but only when step 5 created the administrator. Then sign in and change the password:
+
+   ```bash
+   heroku maintenance:off
+   ```
 
 ## Configuration
 

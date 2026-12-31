@@ -38,7 +38,7 @@ No workflow has a `push: tags:` trigger. `git push origin v2.5.0` fires zero wor
 | `push-to-docker-main.yml` | push to `master`, `workflow_dispatch` | Publishes the bleeding-edge image (`<git-sha>` + `latest`) and a merge request against the same `vulcan` repo1 project that `push-to-docker.yml` uses. Builds on the free emulated driver (~65 min), so routine master pushes never spend shared Build Cloud minutes; superseded pushes are cancelled. |
 | `.github/actions/build-and-push` | called by both | Composite action: sets up QEMU or Build Cloud, and runs `docker buildx bake` for both architectures. |
 | `.github/actions/update-ironbank` | called by both | Composite action: resolves the per-architecture digests and opens the repo1 issue and merge request. |
-| `docs.yml` | push to `master` or pull request that touches the documentation, `workflow_dispatch` | Builds the VitePress site. Only a push to `master` deploys it to GitHub Pages. |
+| `docs.yml` | push to `master` (or `main`) or pull request that touches the documentation, `workflow_dispatch` | Builds the VitePress site. Only a push deploys it to GitHub Pages. |
 | `dependabot.yml` | `pull_request_target` | Auto-approves and merges Dependabot pull requests. |
 
 ## Prerequisites
