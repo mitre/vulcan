@@ -66,18 +66,19 @@ post-checkout:
     bundle-install:
       run: bundle check || bundle install
     # npm ci always empties node_modules first, so it runs only when the
-    # packages changed or are not installed. It never changes the lockfile: it
-    # fails when package.json and package-lock.json disagree.
+    # packages changed or are not installed. It writes .package-lock.json there
+    # last, so an install that failed is repeated. It never changes the lockfile:
+    # it fails when package.json and package-lock.json disagree.
     npm-install:
-      run: '[ -d node_modules ] && git diff --quiet {1} {2} -- package.json package-lock.json .npmrc || npm ci --strict-allow-scripts'
+      run: '[ -f node_modules/.package-lock.json ] && git diff --quiet {1} {2} -- package.json package-lock.json .npmrc || npm ci --strict-allow-scripts'
     docs-npm-install:
-      run: '[ -d docs/node_modules ] && git diff --quiet {1} {2} -- docs/package.json docs/package-lock.json docs/.npmrc || (cd docs && npm ci --strict-allow-scripts)'
+      run: '[ -f docs/node_modules/.package-lock.json ] && git diff --quiet {1} {2} -- docs/package.json docs/package-lock.json docs/.npmrc || (cd docs && npm ci --strict-allow-scripts)'
 
 post-merge:
   commands:
     bundle-install:
       run: bundle check || bundle install
     npm-install:
-      run: '[ -d node_modules ] && git diff --quiet ORIG_HEAD HEAD -- package.json package-lock.json .npmrc || npm ci --strict-allow-scripts'
+      run: '[ -f node_modules/.package-lock.json ] && git diff --quiet ORIG_HEAD HEAD -- package.json package-lock.json .npmrc || npm ci --strict-allow-scripts'
     docs-npm-install:
-      run: '[ -d docs/node_modules ] && git diff --quiet ORIG_HEAD HEAD -- docs/package.json docs/package-lock.json docs/.npmrc || (cd docs && npm ci --strict-allow-scripts)'
+      run: '[ -f docs/node_modules/.package-lock.json ] && git diff --quiet ORIG_HEAD HEAD -- docs/package.json docs/package-lock.json docs/.npmrc || (cd docs && npm ci --strict-allow-scripts)'

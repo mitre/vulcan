@@ -285,13 +285,43 @@ RSpec.describe 'Toolchain version consistency' do
     end
 
     # Git names no previous commit for a new worktree, and `git diff` fails on
-    # that. A new worktree has no packages yet, so the folder is asked first.
-    it 'installs a package whose folder is missing before it compares commits' do
+    # that. A new worktree has no packages yet, so they are asked for first.
+    it 'looks for the installed packages before it compares commits' do
       %w[post-checkout post-merge].each do |hook|
         expect(hook_commands(hook)).to include(
-          /\A\[ -d node_modules \] && git diff /, %r{\A\[ -d docs/node_modules \] && git diff }
+          %r{\A\[ -f node_modules/\.package-lock\.json \] && git diff },
+          %r{\A\[ -f docs/node_modules/\.package-lock\.json \] && git diff }
         ), hook
       end
+    end
+
+    # Runs a hook's own line in a scratch folder, with stand-ins for npm and for
+    # a git that finds no changed package file.
+    def hook_installs?(line, finished:)
+      Dir.mktmpdir do |dir|
+        root = Pathname(dir)
+        { 'npm' => 'echo "npm $*"', 'git' => 'exit 0' }.each do |name, script|
+          root.join('bin').mkpath
+          root.join('bin', name).write("#!/bin/sh\n#{script}\n")
+          root.join('bin', name).chmod(0o755)
+        end
+        %w[node_modules docs/node_modules].each do |folder|
+          root.join(folder).mkpath
+          root.join(folder, '.package-lock.json').write('{}') if finished
+        end
+        output, status = Open3.capture2e({ 'PATH' => "#{root.join('bin')}:#{ENV.fetch('PATH')}" }, 'sh', '-c', line, chdir: dir)
+        expect(status).to be_success, output
+        output.include?('npm ci --strict-allow-scripts')
+      end
+    end
+
+    # npm empties node_modules first and writes .package-lock.json there last. An
+    # install that failed leaves the folder without that file.
+    it 'installs again after an install that did not finish' do
+      lines = %w[post-checkout post-merge].flat_map { |hook| hook_commands(hook).grep(/npm ci/) }
+      expect(lines.size).to eq(4)
+      expect(lines.select { |line| hook_installs?(line, finished: true) }).to be_empty
+      expect(lines.reject { |line| hook_installs?(line, finished: false) }).to be_empty
     end
 
     # npm puts a package's own dependencies next to it, so an import of one that
