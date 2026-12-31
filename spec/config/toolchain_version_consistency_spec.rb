@@ -2,6 +2,7 @@
 
 require 'rails_helper'
 require 'tomlrb'
+require 'open3'
 
 ##
 # One toolchain, pinned once.
@@ -185,6 +186,23 @@ RSpec.describe 'Toolchain version consistency' do
         expect(folder.join('package-lock.json')).to exist, "the #{name} has no package-lock.json"
         expect(manifest(folder).keys & %w[packageManager resolutions dependenciesMeta]).to be_empty, name
       end
+    end
+
+    # Someone who follows a guide or a script that still says Yarn gets a broken
+    # setup. Records of past work keep the word: the changelog, the notes of
+    # each release, the board's history, and the working documents that are not
+    # published.
+    it 'is the only one that current files name' do
+      records = %w[CHANGELOG.md BENCHMARK-VIEWER-DESIGN.md .beads/issues.jsonl docs/plans docs/decisions docs/research
+                   docs/superpowers docs/site/release-notes/v*.md]
+      this_spec = Pathname(__FILE__).relative_path_from(Rails.root).to_s
+      output, status = Open3.capture2('git', 'grep', '-n', '-i', 'yarn', '--', '.',
+                                      *[*records, this_spec].map { |path| ":(exclude)#{path}" },
+                                      chdir: Rails.root.to_s)
+      expect(status.exitstatus).to be_between(0, 1), 'git grep failed'
+
+      # jsbundling-rails gives its setting this name whatever the package manager.
+      expect(output.lines.select { |line| line.gsub('SKIP_YARN_INSTALL', '').match?(/yarn/i) }).to be_empty
     end
 
     # Node's archive brings npm, so Node's checksum in mise.lock covers it.

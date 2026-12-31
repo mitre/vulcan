@@ -219,15 +219,15 @@ upgrades; any version change not listed above.
 ### Phase 3: Continuous integration (3 points; after Phase 2)
 
 * [ ] The setup action, `ci.yml` and `docs.yml` use npm. The other workflows do not use Node.js and do not change.
-* [ ] npm's download folder is cached, keyed on both lockfiles, and the second run restores it.
-* [ ] Every job on the pull request is green.
+* [ ] npm's download folder is cached, keyed on both lockfiles.
+* [ ] The commands of the workflows work. The run on GitHub is part of Phase 7.
 
-**Verification:** `actionlint`, then the run on the pull request
+**Verification:** `actionlint && bundle exec rspec spec/config/toolchain_version_consistency_spec.rb`
 
 ### Phase 4: Container image (3 points; after Phase 2)
 
 * [ ] The Yarn download and its two build arguments are gone.
-* [ ] Both targets build. The production image has the files and the size of the Yarn one.
+* [ ] Both targets build. The production image has the assets and the size of the Yarn one.
 * [ ] The image check fails if npm's cache is in the image, shown by a deliberate break.
 * [ ] The application starts from the production image and the sign-in page loads.
 
@@ -235,8 +235,8 @@ upgrades; any version change not listed above.
 
 ### Phase 5: Documentation (3 points; after Phases 3 and 4)
 
-* [ ] The project's Markdown files and `docs/site` name Yarn only in the release notes of past versions.
-* [ ] Every command in the changed pages was run as written.
+* [ ] The project's Markdown files and `docs/site` name Yarn only in records of past work, listed in the appendix.
+* [ ] The changed commands were run, apart from those that need Heroku, a bare-metal host or a release.
 * [ ] The setup guide says how to move an existing checkout to npm.
 * [ ] The documentation site builds with no dead link.
 
@@ -244,16 +244,19 @@ upgrades; any version change not listed above.
 
 ### Phase 6: The check that keeps Yarn out (2 points; after Phase 5)
 
-* [ ] Heimdall's script and its tests are ported and run in the lint job.
+* [ ] One example in the consistency spec finds the word in any current file. It replaces the port of
+  Heimdall's script (decided 2026-12-30): the same spec already covers the lockfiles and the installs in
+  the scripts, the hooks, the image and the workflows.
 * [ ] It also reads the project's Markdown files and `docs/site`, without the release notes of past versions.
 * [ ] It passes on the branch, and fails on a planted Yarn command in a script, a workflow and a documentation page.
 
-**Verification:** `.github/scripts/test-check-package-manager.sh`
+**Verification:** `bundle exec rspec spec/config/toolchain_version_consistency_spec.rb`
 
 ### Phase 7: Whole-branch proof (2 points; last)
 
 * [ ] The full RSpec and Vitest suites, the documentation site's browser tests and both image targets pass.
 * [ ] The application is signed in to and used in a browser.
+* [ ] Every job on the pull request is green, and a later run restores npm's cache.
 * [ ] A dated note in this ADR says what was built and what differs from it.
 
 **After the merge:** watch the first Heroku deployment. Then `feat/rpm-packaging` takes `master` in and
@@ -338,7 +341,7 @@ Every tracked file that names Yarn is listed once. A file that changes without n
 
 ### Phase 6
 
-* \* `.github/scripts/check-package-manager.sh` and `.github/scripts/test-check-package-manager.sh`: new
+- `spec/config/toolchain_version_consistency_spec.rb`: one more example. Phase 2 changes it too
 
 ### Not changed: records of past work
 
