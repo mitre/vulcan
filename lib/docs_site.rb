@@ -38,6 +38,7 @@ module DocsSite
 
   class << self
     def build!(base: default_base)
+      require_own_package!
       run(SPEC_COMMAND, base, Rails.root)
       BUILD_COMMANDS.each { |command| run(command, base, build_directory) }
 
@@ -68,6 +69,13 @@ module DocsSite
     end
 
     private
+
+    # npm takes a package from a folder above when it finds none in this one. It
+    # would build the application in place of the site, and report success.
+    def require_own_package!
+      manifest = build_directory.join('package.json')
+      raise BuildError, "documentation site build failed: #{manifest} is missing" unless manifest.file?
+    end
 
     # A failed documentation build has to stop the run it is part of. Asset
     # precompilation reporting success over a site that never built is how an

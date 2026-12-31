@@ -111,6 +111,19 @@ RSpec.describe 'docs:build' do
         .to raise_error(DocsSite::BuildError, /npm run build/)
     end
 
+    # npm takes a package from a folder above when it finds none in this one. It
+    # would build the application here, and report success.
+    it 'raises when the documentation has no package of its own' do
+      calls = stub_build
+
+      Dir.mktmpdir do |dir|
+        allow(described_class).to receive(:build_directory).and_return(Pathname(dir))
+
+        expect { described_class.build! }.to raise_error(DocsSite::BuildError, /package\.json/)
+      end
+      expect(calls).to be_empty
+    end
+
     it 'stops at the first failing step instead of running the rest' do
       calls = stub_build(failing: 'npm run openapi:docs')
 
