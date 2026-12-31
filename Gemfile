@@ -2,7 +2,9 @@
 
 source 'https://rubygems.org'
 
-ruby '3.4.13'
+# The supported range. Development, CI and the image use the one release in
+# .ruby-version; the RPM uses the Ruby each Enterprise Linux release ships.
+ruby '>= 3.3', '< 4.1'
 
 # Bundle edge Rails instead: gem 'rails', github: 'rails/rails'
 gem 'rails', '~> 8.1.0'
@@ -58,9 +60,11 @@ gem 'mitre-settingslogic', '~> 3.0'
 # Reduces boot times through caching; required in config/boot.rb
 gem 'bootsnap', '>= 1.4.2', require: false
 
-# Ruby 3.4 compatibility - these will be removed from stdlib
-gem 'abbrev'
+# Not a default gem as of Ruby 3.4
 gem 'csv'
+# Not a default gem as of Ruby 4.0; required by lib/tasks/db_analyze.rake and
+# the performance specs.
+gem 'benchmark'
 
 gem 'audited', '~> 5.8.0'
 
@@ -98,9 +102,6 @@ gem 'ox'
 
 gem 'rubyzip'
 
-# Markdown rendering for in-app DISA guide
-gem 'commonmarker'
-
 # Rate limiting and request throttling
 gem 'rack-attack'
 
@@ -117,8 +118,6 @@ group :development do
   gem 'listen', '~> 3.7'
   # Access an interactive console on exception pages or by calling 'console' anywhere in the code.
   gem 'web-console', '>= 3.3.0'
-  # Letter opener for email previews in development
-  gem 'letter_opener'
   # Process manager for Procfile-based applications (development only)
   gem 'foreman'
   # Git hooks management (lefthook installed via brew, not bundled)
@@ -144,7 +143,8 @@ group :test do
   gem 'rubocop-rspec'
   gem 'rubocop-rspec_rails'
   gem 'shoulda-matchers', '~> 8.0'
-  gem 'simplecov', require: false
+  # 1.4.0 needs Ruby 3.4; the range above starts at 3.3.
+  gem 'simplecov', '< 1.4', require: false
   gem 'test-prof', '~> 1.5'
   gem 'webmock'
 end
@@ -165,8 +165,9 @@ group :development, :test do
   gem 'swagcov', github: 'aaronlippold/swagcov', branch: 'fix/optional-route-segments'
 end
 
-# Windows and Mac do not include zoneinfo files, so bundle the tzinfo-data gem
-gem 'tzinfo-data'
+# Windows and JRuby do not use the system zoneinfo files, so they need the
+# tzinfo-data gem. Linux and macOS read the operating system's own.
+gem 'tzinfo-data', platforms: %i[windows jruby]
 
 gem 'highline', '~> 3.1'
 # Ruby wrapper around slack API
@@ -181,6 +182,7 @@ gem 'blueprinter-activerecord', '~> 1.3'
 gem 'oj', '~> 3.16'
 
 gem 'has_scope', '~> 0.9.0'
-gem 'pagy', '~> 43.5'
+# 43.9.0 needs Ruby 3.4; the range above starts at 3.3.
+gem 'pagy', '~> 43.5', '< 43.9'
 
 gem 'faraday', '~> 2.0'

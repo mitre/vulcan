@@ -70,15 +70,21 @@ jobs:
           path: coverage/js
           retention-days: 5
 
-  # ─── BACKEND TESTS + COVERAGE (6 shards) ─────────────────
+  # ─── BACKEND TESTS + COVERAGE (6 shards on each supported Ruby) ───
   backend:
+    name: backend (${{ matrix.mise_env || 'pinned ruby' }}, ${{ matrix.ci_node_index }})
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
       contents: read
     strategy:
-      fail-fast: true
+      # A failure on one Ruby must not cancel the others: which of them fail is
+      # what tells a version problem from an ordinary one.
+      fail-fast: false
       matrix:
+        # Empty is the pinned Ruby from .ruby-version; the others name a
+        # mise.<env>.toml and its lockfile.
+        mise_env: ['', ruby33, ruby40]
         ci_node_index: [1, 2, 3, 4, 5, 6]
 
     services:
@@ -102,6 +108,8 @@ jobs:
           - 10389:10389
 
     env:
+      # Selects the Ruby that setup-toolchain installs and every later step runs
+      MISE_ENV: ${{ matrix.mise_env }}
       # Application config (read by database.yml)
       DATABASE_HOST: localhost
       POSTGRES_USER: postgres
@@ -179,7 +187,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
-          name: coverage-shard-${{ matrix.ci_node_index }}
+          name: coverage-${{ matrix.mise_env || 'pinned' }}-shard-${{ matrix.ci_node_index }}
           path: coverage
           retention-days: 5
 
@@ -416,7 +424,7 @@ jobs:
       - name: Check all jobs passed
         run: |
           results='${{ toJSON(needs.*.result) }}'
-          if echo "$results" | grep -qE '"(failure|cancelled|skipped)"'; then
+          if grep -qE '"(failure|cancelled|skipped)"' <<< "$results"; then
             echo "::error::One or more CI jobs failed, were cancelled, or were skipped"
             exit 1
           fi

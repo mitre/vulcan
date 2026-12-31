@@ -129,9 +129,11 @@ mise reads each version from the file its ecosystem already uses and records the
 
 | Tool | Version source | Read by |
 |------|----------------|---------|
-| Ruby | `.ruby-version` (the Gemfile's `ruby` line must match) | mise |
+| Ruby | `.ruby-version` (must be inside the range on the Gemfile's `ruby` line) | mise |
 | Node.js | `.nvmrc` (release line, e.g. `24`) | mise; Heroku reads `engines.node` in `package.json` |
 | Yarn | `packageManager` in `package.json` | mise, Yarn |
+
+Vulcan supports Ruby 3.3 through 4.0, the range on the Gemfile's `ruby` line. Development, CI and the container image all use one release inside that range, currently 3.4.13, pinned in `.ruby-version`.
 
 `mise install` and `mise exec` keep `mise.lock` up to date (`lockfile = true` in `mise.toml`); commit it with the version change. CI installs with `mise install --locked`, so a version missing from the lock fails the build.
 
@@ -139,8 +141,8 @@ By default mise installs a prebuilt Ruby that carries its own OpenSSL. To compil
 
 #### Changing a version
 
-1. Edit the version source above (`.ruby-version` and the Gemfile's `ruby` line, `.nvmrc`, or `packageManager`). For a newer Node.js release on the same line, run `mise lock --bump node`.
-2. Run `mise install`, which updates `mise.lock`.
+1. Edit the version source above (`.ruby-version`, `.nvmrc`, or `packageManager`). For a newer Node.js release on the same line, run `mise lock --bump node`.
+2. Run `mise install`, which updates `mise.lock`. For Ruby, then run `bundle update --ruby`, which records the new release in `Gemfile.lock`; Heroku installs the version recorded there.
 3. Update the matching build arguments in `Dockerfile` (`RUBY_VERSION`/`RUBY_SHA256`, `NODE_VERSION`/`NODE_SHA256_*`, `YARNPKG_VERSION`/`YARNPKG_SHA256`) and `docker-bake.hcl`, copying the checksums from `mise.lock`. The image compiles Ruby itself so that it links the base image's OpenSSL.
 
 `spec/config/toolchain_version_consistency_spec.rb` fails until every pin matches `mise.lock`.

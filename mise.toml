@@ -2,7 +2,7 @@
 # the ecosystem already reads, and mise.lock records the exact release and its
 # checksums. The Dockerfile pins the same releases as build arguments, checked
 # by spec/config/toolchain_version_consistency_spec.rb:
-#   Ruby  - .ruby-version (the Gemfile's `ruby` line must match it)
+#   Ruby  - .ruby-version (must be inside the range on the Gemfile's `ruby` line)
 #   Node  - .nvmrc (the Active LTS line; mise.lock pins the release, moved
 #           with `mise lock --bump node`)
 #   Yarn  - packageManager in package.json

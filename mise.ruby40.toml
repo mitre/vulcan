@@ -1,0 +1,6 @@
+# Ruby 4.0 for testing against the range the Gemfile supports. Loaded on top of
+# mise.toml only when MISE_ENV=ruby40; Node.js and Yarn still come from mise.toml.
+# Refresh mise.ruby40.lock after a change:
+#   mise -E ruby40 lock ruby --platform linux-x64,linux-arm64,macos-arm64
+[tools]
+ruby = "4.0.10"

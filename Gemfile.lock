@@ -72,7 +72,6 @@ GEM
 GEM
   remote: https://rubygems.org/
   specs:
-    abbrev (0.1.2)
     action_text-trix (2.1.21)
       railties
     actioncable (8.1.4.1)
@@ -171,6 +170,7 @@ GEM
       version_gem (~> 1.1, >= 1.1.16)
     base64 (0.3.0)
     bcrypt (3.1.22)
+    benchmark (0.5.0)
     bigdecimal (3.3.1)
     bindata (3.0.1)
     bindex (0.8.1)
@@ -225,14 +225,8 @@ GEM
       concurrent-ruby (~> 1.0)
     chef-utils (19.4.46)
       concurrent-ruby (>= 1.3.7)
-    childprocess (5.1.0)
-      logger (~> 1.5)
     climate_control (1.2.0)
     coderay (1.1.3)
-    commonmarker (2.10.1-aarch64-linux)
-    commonmarker (2.10.1-arm64-darwin)
-    commonmarker (2.10.1-x86_64-linux)
-    commonmarker (2.10.1-x86_64-linux-musl)
     concurrent-ruby (1.3.8)
     connection_pool (3.0.2)
     cookstyle (9.0.0)
@@ -285,6 +279,7 @@ GEM
     faraday-net_http (3.5.0)
       net-http (~> 0.5)
     ffaker (2.25.0)
+    ffi (1.17.4)
     ffi (1.17.4-aarch64-linux-gnu)
     ffi (1.17.4-arm64-darwin)
     ffi (1.17.4-x86_64-linux-gnu)
@@ -346,12 +341,6 @@ GEM
     jwt (3.6.0)
       base64
     language_server-protocol (3.17.0.6)
-    launchy (3.1.1)
-      addressable (~> 2.8)
-      childprocess (~> 5.0)
-      logger (~> 1.6)
-    letter_opener (1.10.0)
-      launchy (>= 2.2, < 4)
     license-acceptance (2.1.13)
       pastel (~> 0.7)
       tomlrb (>= 1.2, < 3.0)
@@ -380,6 +369,7 @@ GEM
       mime-types-data (~> 3.2025, >= 3.2025.0507)
     mime-types-data (3.2026.1027)
     mini_mime (1.1.5)
+    mini_portile2 (2.8.9)
     minitest (6.0.6)
       drb (~> 2.0)
       prism (~> 1.5)
@@ -418,6 +408,9 @@ GEM
       logger
     netrc (0.11.0)
     nio4r (2.7.5)
+    nokogiri (1.20.0)
+      mini_portile2 (~> 2.8.2)
+      racc (~> 1.4)
     nokogiri (1.20.0-aarch64-linux-gnu)
       racc (~> 1.4)
     nokogiri (1.20.0-arm64-darwin)
@@ -485,7 +478,7 @@ GEM
     ostruct (0.6.3)
     ox (2.14.29)
       bigdecimal (>= 3.0)
-    pagy (43.9.0)
+    pagy (43.8.17)
       json
       uri
       yaml
@@ -498,6 +491,7 @@ GEM
     parslet (2.0.0)
     pastel (0.8.0)
       tty-color (~> 0.5)
+    pg (1.7.0)
     pg (1.7.0-aarch64-linux)
     pg (1.7.0-arm64-darwin)
     pg (1.7.0-x86_64-linux)
@@ -681,8 +675,7 @@ GEM
     semverse (3.0.2)
     shoulda-matchers (8.0.1)
       activesupport (>= 7.2)
-    simplecov (1.4.0)
-      prism (>= 1.5, < 3)
+    simplecov (1.3.3)
     simpleidn (0.3.0)
     slack-ruby-client (3.3.0)
       faraday (>= 2.0.1)
@@ -747,8 +740,6 @@ GEM
       tty-screen (~> 0.8)
     tzinfo (2.0.6)
       concurrent-ruby (~> 1.0)
-    tzinfo-data (1.2026.6)
-      tzinfo (>= 1.0.0)
     unicode-display_width (2.6.0)
     unicode_utils (1.4.0)
     uri (1.1.2)
@@ -787,15 +778,16 @@ GEM
 PLATFORMS
   aarch64-linux
   arm64-darwin
+  ruby
   x86_64-linux
   x86_64-linux-musl
 
 DEPENDENCIES
-  abbrev
   activerecord-import
   activerecord-session_store
   amoeba
   audited (~> 5.8.0)
+  benchmark
   blueprinter (~> 1.2)
   blueprinter-activerecord (~> 1.3)
   bootsnap (>= 1.4.2)
@@ -805,7 +797,6 @@ DEPENDENCIES
   capybara (>= 2.15)
   caxlsx
   climate_control (~> 1.2)
-  commonmarker
   csv
   database_cleaner-active_record
   devise (~> 5.0)
@@ -825,7 +816,6 @@ DEPENDENCIES
   jbuilder (~> 2.7)
   jsbundling-rails
   json_schemer!
-  letter_opener
   listen (~> 3.7)
   mitre-inspec-objects
   mitre-settingslogic (~> 3.0)
@@ -839,7 +829,7 @@ DEPENDENCIES
   omniauth_openid_connect (~> 0.8)
   openapi_first!
   ox
-  pagy (~> 43.5)
+  pagy (~> 43.5, < 43.9)
   parallel_tests
   pg (>= 0.18, < 2.0)
   pg_search
@@ -862,7 +852,7 @@ DEPENDENCIES
   rubyzip
   selenium-webdriver
   shoulda-matchers (~> 8.0)
-  simplecov
+  simplecov (< 1.4)
   slack-ruby-client (~> 3.2)
   slack_block_kit (= 0.3.3)
   strong_migrations (~> 2.8)

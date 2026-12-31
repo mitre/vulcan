@@ -715,6 +715,27 @@ bundle exec rspec spec/path/to/file_spec.rb --bisect
 
 ## CI/CD Testing
 
+### Ruby Versions
+
+CI runs the whole backend suite on three Rubies, and all of them must pass before a pull request can merge:
+
+| Ruby | Selected by | Why |
+|------|-------------|-----|
+| The pinned release | `.ruby-version` | Development, Heroku and the container image |
+| 3.3 | `mise.ruby33.toml` | Lowest supported line |
+| 4.0 | `mise.ruby40.toml` | Highest supported line |
+
+To run the suite on another Ruby locally, set `MISE_ENV`. Gems install separately for each Ruby, so your normal setup is not affected:
+
+```bash
+export MISE_ENV=ruby40            # or ruby33
+mise trust && mise install ruby
+mise exec -- ruby -v
+mise exec -- bundle install
+mise exec -- bin/parallel_rspec spec/
+unset MISE_ENV                    # back to the pinned Ruby
+```
+
 ### GitHub Actions Configuration
 
 ```yaml

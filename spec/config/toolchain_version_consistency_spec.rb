@@ -56,6 +56,12 @@ RSpec.describe 'Toolchain version consistency' do
     Rails.root.join('docker-bake.hcl').read[/variable "#{variable}" \{\s*default = "([^"]+)"/, 1]
   end
 
+  # The Gemfile's ruby requirement as Bundler itself reads it.
+  def gemfile_ruby_requirement
+    definition = Bundler::Definition.build(Rails.root.join('Gemfile'), nil, nil)
+    Gem::Requirement.new(definition.ruby_version.versions)
+  end
+
   def package_json
     @package_json ||= JSON.parse(Rails.root.join('package.json').read)
   end
@@ -80,8 +86,27 @@ RSpec.describe 'Toolchain version consistency' do
       expect(Rails.root.join('Gemfile.lock').read[/^RUBY VERSION\n\s+ruby (\d+\.\d+\.\d+)/, 1]).to eq(version)
     end
 
-    it "is the Gemfile's ruby requirement" do
-      expect(Rails.root.join('Gemfile').read[/^ruby ['"]([^'"]+)['"]/, 1]).to eq(version)
+    it "satisfies the Gemfile's ruby requirement" do
+      expect(gemfile_ruby_requirement).to be_satisfied_by(Gem::Version.new(version))
+    end
+
+    # Red Hat ships Ruby 3.3 on EL8 and 4.0 on EL9 and EL10, and development
+    # is pinned between them, so one Gemfile has to install on all three lines.
+    it 'the Gemfile accepts every supported Ruby line and rejects others' do
+      accepted = %w[3.2.9 3.3.14 3.4.13 4.0.10 4.1.0].select do |candidate|
+        gemfile_ruby_requirement.satisfied_by?(Gem::Version.new(candidate))
+      end
+      expect(accepted).to eq(%w[3.3.14 3.4.13 4.0.10])
+    end
+
+    # An offline package build compiles native gems against the system
+    # libraries, so a gem locked only as precompiled binaries cannot install.
+    it 'locks a source build of every gem that also ships precompiled' do
+      locked = Bundler::LockfileParser.new(Rails.root.join('Gemfile.lock').read)
+      binary_only = locked.specs.group_by(&:name)
+                          .reject { |_name, specs| specs.any? { |spec| spec.platform == Gem::Platform::RUBY } }
+      expect(binary_only.keys).to eq([])
+      expect(locked.platforms).to include(Gem::Platform::RUBY)
     end
 
     it 'is the version the image compiles' do

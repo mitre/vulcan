@@ -263,7 +263,11 @@ RSpec.describe 'API error rendering (RFC 9457 problem details)' do
       # still pin it. Pattern built from parts so this guard never matches
       # its own source.
       retired = ['/api/docs', '/errors'].join
-      offenders = `git grep -l -F #{Shellwords.escape(retired)} -- app/ spec/ doc/ docs/site config/`.split("\n")
+      files = %w[app spec doc docs/site config].flat_map { |dir| Rails.root.glob("#{dir}/**/*") }.select(&:file?)
+      offenders = files.select { |file| file.binread.include?(retired) }
+                       .map { |file| file.relative_path_from(Rails.root).to_s }
+
+      expect(files).not_to be_empty
       expect(offenders).to eq([]), "retired error-docs base still pinned in: #{offenders.join(', ')}"
     end
   end
