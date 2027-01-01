@@ -5,16 +5,6 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
-"@antfu/install-pkg@npm:^2.0.1":
-  version: 2.1.0
-  resolution: "@antfu/install-pkg@npm:2.1.0"
-  dependencies:
-    package-manager-detector: "npm:^1.8.0"
-    tinyexec: "npm:^1.3.1"
-  checksum: 10c0/b4f448a7ffb6d4b5a2fabbdecc3d619e2dfb01cb4ab030d04cfda3b8d98c62c6bea795ae181716c2d5cd97f10d78bfbee892fa7319a8bb3b469df8648bdf1755
-  languageName: node
-  linkType: hard
-
 "@babel/helper-string-parser@npm:^7.29.11":
   version: 7.29.11
   resolution: "@babel/helper-string-parser@npm:7.29.11"
@@ -47,53 +37,6 @@ __metadata:
     "@babel/helper-string-parser": "npm:^7.29.11"
     "@babel/helper-validator-identifier": "npm:^7.29.7"
   checksum: 10c0/d0d4edd2fbff0a8e79af1fea3c3c056de86bc0e01ed734d00062287638379933a232f087959c6eb67365c2f4fb44d57b88793cd1e87f0aad568f1c8b3b94da80
-  languageName: node
-  linkType: hard
-
-"@braintree/sanitize-url@npm:^7.1.2":
-  version: 7.1.2
-  resolution: "@braintree/sanitize-url@npm:7.1.2"
-  checksum: 10c0/62f2aa0cf58626e3880b2dc1025c42064b4639abd157ae4e1c35f4c2f5031e9273772046a423979845069c814e27ff818e8e669280dc53585e6f033d5b7a59cb
-  languageName: node
-  linkType: hard
-
-"@chevrotain/cst-dts-gen@npm:13.2.0":
-  version: 13.2.0
-  resolution: "@chevrotain/cst-dts-gen@npm:13.2.0"
-  dependencies:
-    "@chevrotain/gast": "npm:13.2.0"
-    "@chevrotain/types": "npm:13.2.0"
-  checksum: 10c0/844c3bbed4b55e428597dca6e33d34073971c2a0d28a1e804995a89581d2de598d9823a44b6b45651aa8364fe46495fbe31074a319b99fb53123870b898c8718
-  languageName: node
-  linkType: hard
-
-"@chevrotain/gast@npm:13.2.0":
-  version: 13.2.0
-  resolution: "@chevrotain/gast@npm:13.2.0"
-  dependencies:
-    "@chevrotain/types": "npm:13.2.0"
-  checksum: 10c0/57b87780cb8941fa04781177fc73b40adc091b0daf822d45124bd1096f8b7b1c936013222e2f29cdb847bcb09e36586e8eb04710a8b8c9b65c91842e8bd5e703
-  languageName: node
-  linkType: hard
-
-"@chevrotain/regexp-to-ast@npm:13.2.0":
-  version: 13.2.0
-  resolution: "@chevrotain/regexp-to-ast@npm:13.2.0"
-  checksum: 10c0/ddba2885059d83b6cb56df12b6b30d96bcd8c90f1b43f541d8a9e9eeafcba37c7542ecf17b1a15d5a8f2ea9c969717523069bf034cf931003e91a2039c1c06e1
-  languageName: node
-  linkType: hard
-
-"@chevrotain/types@npm:13.2.0, @chevrotain/types@npm:~13.2.0":
-  version: 13.2.0
-  resolution: "@chevrotain/types@npm:13.2.0"
-  checksum: 10c0/89375750866db94ff957bc1468bad71c7522fe46f314c395d81fa748f71f80b249cb09073de4def3de81a9bc98b2c4533d634845be0400bf7710901d831ca505
-  languageName: node
-  linkType: hard
-
-"@chevrotain/utils@npm:13.2.0":
-  version: 13.2.0
-  resolution: "@chevrotain/utils@npm:13.2.0"
-  checksum: 10c0/4d87dd83f865d2a868d0eeca36f330dd397967f224505b6aaf4492703b3f385646378c4a905594a483d1b7d9651e000292253ca4e1e17c521811b23f6a06fec8
   languageName: node
   linkType: hard
 
@@ -202,21 +145,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@iconify/types@npm:*, @iconify/types@npm:^2.0.0":
+"@iconify/types@npm:*":
   version: 2.0.0
   resolution: "@iconify/types@npm:2.0.0"
   checksum: 10c0/65a3be43500c7ccacf360e136d00e1717f050b7b91da644e94370256ac66f582d59212bdb30d00788aab4fc078262e91c95b805d1808d654b72f6d2072a7e4b2
-  languageName: node
-  linkType: hard
-
-"@iconify/utils@npm:^3.0.2":
-  version: 3.1.7
-  resolution: "@iconify/utils@npm:3.1.7"
-  dependencies:
-    "@antfu/install-pkg": "npm:^2.0.1"
-    "@iconify/types": "npm:^2.0.0"
-    import-meta-resolve: "npm:^4.2.0"
-  checksum: 10c0/26c99ceff910d84e66e46c643ad37946b34468b352a315534c023e8e59bd6504c26734d306b877660f92aa59d8ce742bf4fe882b24149ad6e862abe919db6564
   languageName: node
   linkType: hard
 
@@ -508,12 +440,368 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@mermaid-js/parser@npm:^2.0.1":
-  version: 2.0.1
-  resolution: "@mermaid-js/parser@npm:2.0.1"
+"@mermaid-js/core@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/core@npm:13.0.0"
+  checksum: 10c0/a76e6dc54dd22280684d9e5b7e59c50a228c5f1b812557399ed101075b20cea8122ea4cfb001af43b95f427bb8226050f1c8de60b8b2b81fcd52ed44efc94e67
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-agentflow@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-agentflow@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/f3e52fbde7657d0392740a8f27db38f65a877a022ad8016d2baaacda46c68da6aa5791cd072030feb1b5cfb8c0f3657f735c9e4f4520eb00b152595c895452af
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-architecture@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-architecture@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/3e7707e60f3a464335a41dd1954699db3e70faf8d52123120593138f50c4db51ed6c58c96f12b1ac6375469a3de9e22bf3ca1e7b4bd43673f35e516d3f76feb9
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-block@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-block@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/f82815ec856aa0a894dd341ed51d13d21fffbd7c13731d9d69be99b4854ae276ba6d0b3acf4e4bc0a5a88410eede168e75ebeec00e71468ca39f124afee4aaf2
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-c4@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-c4@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/b1d0696048ffeaa8589ff901f2a865ca099582a557e4d1dbc61e7fd062666c8793b2c7d8bc68559ce79d478eeb02210d1ba762b5deb5d44dbc91b6cfce615b51
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-class@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-class@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/e50e6ff6ae018511dfedf66e62819da787a27e90702fb8f8413f08deb2aff3629f511b57d79ffb15d3cc46337f364e6fea9aa5266c1d1c846481462ab1c211d9
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-cynefin@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-cynefin@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/767612285e60c962bf0faee5539234f4d7b0057e47457a4b9cd0c5114d17b2124917ba0ef6c59bcea5e68398258fd4fb6649ce2ca8bdcf1f045210afa6f81ca9
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-er@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-er@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/87c49d0e1e2a6613eff5020cdf9ebfe9c15d9e6d55faa940c5c13605b435151343722eed838ba0b5d5098ed55c34daecdb1a593d8158602298a4ee05ce30d53e
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-eventmodeling@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-eventmodeling@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/3c6152a5c644347f2b333d6814b7fbef471cfad79d9f39e3d5afd4417b32e4de711832b7f14bd6e6a1e1ff7ef653e385acbeaaf8f50fddd2ec6196d81fbc5b46
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-flowchart@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-flowchart@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/b59df1517eb5316f511cd2332438c36a50b8ee61e77d17b5be8d152fafa95114739cef2d6eb5942c06c82c1dd882d04833382e035f97f42b40a633aa0f8c2b67
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-gantt@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-gantt@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/fd2cbbbbe6a6529818c017bfa6d79860176a46aacaa7926525e73a6d8f24ace3aaa3792d02e7dbeb6528813e430c8577b49aa66337edc160eccb3750ce658312
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-gitgraph@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-gitgraph@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/9b84223b12543cfb3dd00c37fee151bf2524dc681330fea2434f3b347c871c70013d04cac6f6a7d66f95c4cc5706a38acdc0c1a6d52ad32c998476034d9b4f92
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-info@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-info@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/1da301d33cf2f5158ddede173aceb670343fc21e995b762e0448891a31c248105f30ab97c99901f9fe1158e1d652640500fcf258b7b47522338cc26860751ada
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-ishikawa@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-ishikawa@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/09064a071fcec2b47542cad5bcb2688017a5bc05b2144a1db0930072d50607fad58e82270fdd6e1384e94fc68d50cd3698e1239dcd00ccdbc967ab3accad1c91
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-journey@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-journey@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/118b2738a96655a610913e0bb0d6b1dc47b21db5c641370e3d32437e810784b85f11a31376b5ecde6b1bb523210683426d06eb832d23b2ddbbf806aedae105c4
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-json@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-json@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/57deece4b3705dd41f59bd6fde80e484f338cda04b3bb981e6cf33c4aadd55662c2f58355f3b09a22fcbfb0ba0011a1cf25f1061bad701aadc800897b44868c7
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-kanban@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-kanban@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/58699a6325320e6fa607d5a0c3b64721fd1edd09ffcd4ead6c17e7bcabe67b18f1a4946ff4790522befd03df60ed688e963f282d4753a89cab292faba783e9d8
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-mindmap@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-mindmap@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/bc44b0b134f42f9a5b786d1e085ae2ee4928657cf00888cd5a610865ec87b71ef4c8f1c4928c654d443d48f73f406c541797e3528c25b899822b9430e498b985
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-packet@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-packet@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/5780b1e95bdfb0250a44b1a6f9fe8a025326eaf0b72898490907bc71ccc4007bb3dd3255c753b5b02129dedf0c721fa25f5239c2590e87cf778c8e1fc1407f50
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-pie@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-pie@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/9392b987159faf936e48ea0afeaa2cf0fd59d6b17c35e4fe8dc6c95dd291a5ffa37837b3a4c0d2c19499e71ddcc9f38b7bb96d32a1588edbd9963dac480362f1
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-quadrant@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-quadrant@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/98837bb1eca51c56755d5b93eeced35d9dcfb3597bfaa3f9b330e1ea39d5f91d9910048008bb1890be879f3807e462242e664dd3e0dcd2ff2c976b3c51843730
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-radar@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-radar@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/1fd96ddd67142bde56193a115891749bbe9546833528d4fb58f53ce0532661b29bfe6abe6f86f635f4787491d56a9dfc3bfaa81584db7337fb4a838572f8997a
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-railroad@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-railroad@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/1184989c3430ea31f8a175bcbcef599e8e328e264239e2c992e7973d500d7b5a19538751d919c01a71ccfd7bd570b1b7d21e96aeb412ccec467755e96e111b6c
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-requirement@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-requirement@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/d534455d4a87dd79a70f4529ff5b634b1c688d41107d066dd7e3b6af0e27bbf0a4e8406da34a5ae6381a83e5a9e01bf0aefbb4d2710821539b50625d8a9bf6a6
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-sankey@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-sankey@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/88919ec19933527ab5efcad4ffc0306c5b1438bc586ec0028c091a49f5ebb4572315d548c62ddffa2e272003d7afe9365aa13a909ad05edacb99a08bff098f2c
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-sequence@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-sequence@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/186618b362008f4a207283b1acbb1932a22eaaacee953ab429840de2f7a33450e3451c0f08ada9121f4a6da0c4a9b0fe56e393cbd4c73484cef00902bad35931
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-state@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-state@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/7c4adbb4c248f70543e4a25550dab7853b65544527969bb55bd40c7430076f314cfafd7599908ba5936cad7f793c04a0302c7eea133dc5723edb6ce111f9bc85
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-timeline@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-timeline@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/6a6a1985bf94ef8ec9accbfc49c13533f4a36368a7e10f5fafecce030b1368404e89d5f9bbfd7c799adcd05ee41bcf21e9247b92a13953b9c92c81610796ea1f
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-treemap@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-treemap@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/7c8d2001a8b97564f64582d89151a5796d40e6444c2707a798706723d82e2e260eb69cb1e7e9053b6157331c0761c1e7e0b2c8343f7b94ba2155926609cfa0e0
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-treeview@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-treeview@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/3dd2c07d42e4d58e78e755acd6c8bd2f2f1712c72b72cf0d5cab6508d049c34d65767aef09906f1323f06eb9d7041a0333feb1a0c5c46dd4cd2987de29d56cc0
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-usecase@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-usecase@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/f7ffabea07faf0c460d55161e70ced6731bb61259a0c2009039e18cf8327a260053cc5fabd35c7ff429f890dee17c70a80399d992a22fadefbfe634000f915a4
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-venn@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-venn@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/62d448e77d23f720363e3549a585675dcfb915fd4031b639a3165f24847ef5b22c3c1350f6c8e652cac770588cf0a4319a97895e2ceb19b9bb01964487b3e6a4
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-wardley@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-wardley@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/79482ddbd7113b5bd60e143b83368604dc4511f8ebf020b1257742f94bae05cdf5148eda179931b89bda1b937c2fb93fa81fc2d50c2a8d3ecbeab36488803d55
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-xychart@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-xychart@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/5f9cd67b48d471c729238ee1b1f69e4d8e2fe9277bce5be30f5f99171ef014f05c7b2f60b8599f0e4c0efd5853d7069d464d1f36e5ca1a2b7bb497c99dc4ffd4
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-zenuml@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-zenuml@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10c0/c9517df4e1757c0c849413b8a357f6d9e4c73bbc111183d8a7c01b2c3d8c9ae0af5bc947055c223b79785c5f34ab0ea2898415500dafbd5fc10ed54312d69491
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/mermaid-base@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/mermaid-base@npm:13.0.0"
   dependencies:
-    "@chevrotain/types": "npm:~13.2.0"
-  checksum: 10c0/15ef44aac5dd772d0b28b62fa97ef30440561fa9f8008267da885a73a8e2e2940af350214664f125244a1571729257c3b2e28af7c1f5e6060f4b23701a73efcc
+    "@mermaid-js/core": "npm:13.0.0"
+  checksum: 10c0/91aff207c9d0ee73b0ce59237795bc717dc2a8e6f67eba3de9bc598e6e787c99c075d702417fef3f37c171378108eaee5a9f992c0b0a4e359b4324e50bcfa226
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/shared@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/shared@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+  checksum: 10c0/cc412a84f165e9c8786460f33512833a1265cc73b8698a9832efc7c8c4dcd9839abb9791e6f4d25bbcc03afb17b699b056ea3e917d4d96334cac979e70530909
   languageName: node
   linkType: hard
 
@@ -796,285 +1084,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/d3-array@npm:*":
-  version: 3.2.2
-  resolution: "@types/d3-array@npm:3.2.2"
-  checksum: 10c0/6137cb97302f8a4f18ca22c0560c585cfcb823f276b23d89f2c0c005d72697ec13bca671c08e68b4b0cabd622e3f0e91782ee221580d6774074050be96dd7028
-  languageName: node
-  linkType: hard
-
-"@types/d3-axis@npm:*":
-  version: 3.0.6
-  resolution: "@types/d3-axis@npm:3.0.6"
-  dependencies:
-    "@types/d3-selection": "npm:*"
-  checksum: 10c0/d756d42360261f44d8eefd0950c5bb0a4f67a46dd92069da3f723ac36a1e8cb2b9ce6347d836ef19d5b8aef725dbcf8fdbbd6cfbff676ca4b0642df2f78b599a
-  languageName: node
-  linkType: hard
-
-"@types/d3-brush@npm:*":
-  version: 3.0.6
-  resolution: "@types/d3-brush@npm:3.0.6"
-  dependencies:
-    "@types/d3-selection": "npm:*"
-  checksum: 10c0/fd6e2ac7657a354f269f6b9c58451ffae9d01b89ccb1eb6367fd36d635d2f1990967215ab498e0c0679ff269429c57fad6a2958b68f4d45bc9f81d81672edc01
-  languageName: node
-  linkType: hard
-
-"@types/d3-chord@npm:*":
-  version: 3.0.6
-  resolution: "@types/d3-chord@npm:3.0.6"
-  checksum: 10c0/c5a25eb5389db01e63faec0c5c2ec7cc41c494e9b3201630b494c4e862a60f1aa83fabbc33a829e7e1403941e3c30d206c741559b14406ac2a4239cfdf4b4c17
-  languageName: node
-  linkType: hard
-
-"@types/d3-color@npm:*":
-  version: 3.1.3
-  resolution: "@types/d3-color@npm:3.1.3"
-  checksum: 10c0/65eb0487de606eb5ad81735a9a5b3142d30bc5ea801ed9b14b77cb14c9b909f718c059f13af341264ee189acf171508053342142bdf99338667cea26a2d8d6ae
-  languageName: node
-  linkType: hard
-
-"@types/d3-contour@npm:*":
-  version: 3.0.6
-  resolution: "@types/d3-contour@npm:3.0.6"
-  dependencies:
-    "@types/d3-array": "npm:*"
-    "@types/geojson": "npm:*"
-  checksum: 10c0/e7d83e94719af4576ceb5ac7f277c5806f83ba6c3631744ae391cffc3641f09dfa279470b83053cd0b2acd6784e8749c71141d05bdffa63ca58ffb5b31a0f27c
-  languageName: node
-  linkType: hard
-
-"@types/d3-delaunay@npm:*":
-  version: 6.0.4
-  resolution: "@types/d3-delaunay@npm:6.0.4"
-  checksum: 10c0/d154a8864f08c4ea23ecb9bdabcef1c406a25baa8895f0cb08a0ed2799de0d360e597552532ce7086ff0cdffa8f3563f9109d18f0191459d32bb620a36939123
-  languageName: node
-  linkType: hard
-
-"@types/d3-dispatch@npm:*":
-  version: 3.0.7
-  resolution: "@types/d3-dispatch@npm:3.0.7"
-  checksum: 10c0/38c6605ebf0bf0099dfb70eafe0dd4ae8213368b40b8f930b72a909ff2e7259d2bd8a54d100bb5a44eb4b36f4f2a62dcb37f8be59613ca6b507c7a2f910b3145
-  languageName: node
-  linkType: hard
-
-"@types/d3-drag@npm:*":
-  version: 3.0.7
-  resolution: "@types/d3-drag@npm:3.0.7"
-  dependencies:
-    "@types/d3-selection": "npm:*"
-  checksum: 10c0/65e29fa32a87c72d26c44b5e2df3bf15af21cd128386bcc05bcacca255927c0397d0cd7e6062aed5f0abd623490544a9d061c195f5ed9f018fe0b698d99c079d
-  languageName: node
-  linkType: hard
-
-"@types/d3-dsv@npm:*":
-  version: 3.0.7
-  resolution: "@types/d3-dsv@npm:3.0.7"
-  checksum: 10c0/c0f01da862465594c8a28278b51c850af3b4239cc22b14fd1a19d7a98f93d94efa477bf59d8071beb285dca45bf614630811451e18e7c52add3a0abfee0a1871
-  languageName: node
-  linkType: hard
-
-"@types/d3-ease@npm:*":
-  version: 3.0.2
-  resolution: "@types/d3-ease@npm:3.0.2"
-  checksum: 10c0/aff5a1e572a937ee9bff6465225d7ba27d5e0c976bd9eacdac2e6f10700a7cb0c9ea2597aff6b43a6ed850a3210030870238894a77ec73e309b4a9d0333f099c
-  languageName: node
-  linkType: hard
-
-"@types/d3-fetch@npm:*":
-  version: 3.0.7
-  resolution: "@types/d3-fetch@npm:3.0.7"
-  dependencies:
-    "@types/d3-dsv": "npm:*"
-  checksum: 10c0/3d147efa52a26da1a5d40d4d73e6cebaaa964463c378068062999b93ea3731b27cc429104c21ecbba98c6090e58ef13429db6399238c5e3500162fb3015697a0
-  languageName: node
-  linkType: hard
-
-"@types/d3-force@npm:*":
-  version: 3.0.10
-  resolution: "@types/d3-force@npm:3.0.10"
-  checksum: 10c0/c82b459079a106b50e346c9b79b141f599f2fc4f598985a5211e72c7a2e20d35bd5dc6e91f306b323c8bfa325c02c629b1645f5243f1c6a55bd51bc85cccfa92
-  languageName: node
-  linkType: hard
-
-"@types/d3-format@npm:*":
-  version: 3.0.4
-  resolution: "@types/d3-format@npm:3.0.4"
-  checksum: 10c0/3ac1600bf9061a59a228998f7cd3f29e85cbf522997671ba18d4d84d10a2a1aff4f95aceb143fa9960501c3ec351e113fc75884e6a504ace44dc1744083035ee
-  languageName: node
-  linkType: hard
-
-"@types/d3-geo@npm:*":
-  version: 3.1.1
-  resolution: "@types/d3-geo@npm:3.1.1"
-  dependencies:
-    "@types/geojson": "npm:*"
-  checksum: 10c0/bb0405ec99a6b5947d9b47481171f2514c7cbd7dc028a80463193e0ea7411cde997c2813d25146c670c8c0bee08867cdc839fce029586647c8465b5627551493
-  languageName: node
-  linkType: hard
-
-"@types/d3-hierarchy@npm:*":
-  version: 3.1.7
-  resolution: "@types/d3-hierarchy@npm:3.1.7"
-  checksum: 10c0/873711737d6b8e7b6f1dda0bcd21294a48f75024909ae510c5d2c21fad2e72032e0958def4d9f68319d3aaac298ad09c49807f8bfc87a145a82693b5208613c7
-  languageName: node
-  linkType: hard
-
-"@types/d3-interpolate@npm:*":
-  version: 3.0.4
-  resolution: "@types/d3-interpolate@npm:3.0.4"
-  dependencies:
-    "@types/d3-color": "npm:*"
-  checksum: 10c0/066ebb8da570b518dd332df6b12ae3b1eaa0a7f4f0c702e3c57f812cf529cc3500ec2aac8dc094f31897790346c6b1ebd8cd7a077176727f4860c2b181a65ca4
-  languageName: node
-  linkType: hard
-
-"@types/d3-path@npm:*":
-  version: 3.1.1
-  resolution: "@types/d3-path@npm:3.1.1"
-  checksum: 10c0/2c36eb31ebaf2ce4712e793fd88087117976f7c4ed69cc2431825f999c8c77cca5cea286f3326432b770739ac6ccd5d04d851eb65e7a4dbcc10c982b49ad2c02
-  languageName: node
-  linkType: hard
-
-"@types/d3-polygon@npm:*":
-  version: 3.0.2
-  resolution: "@types/d3-polygon@npm:3.0.2"
-  checksum: 10c0/f46307bb32b6c2aef8c7624500e0f9b518de8f227ccc10170b869dc43e4c542560f6c8d62e9f087fac45e198d6e4b623e579c0422e34c85baf56717456d3f439
-  languageName: node
-  linkType: hard
-
-"@types/d3-quadtree@npm:*":
-  version: 3.0.6
-  resolution: "@types/d3-quadtree@npm:3.0.6"
-  checksum: 10c0/7eaa0a4d404adc856971c9285e1c4ab17e9135ea669d847d6db7e0066126a28ac751864e7ce99c65d526e130f56754a2e437a1617877098b3bdcc3ef23a23616
-  languageName: node
-  linkType: hard
-
-"@types/d3-random@npm:*":
-  version: 3.0.4
-  resolution: "@types/d3-random@npm:3.0.4"
-  checksum: 10c0/7661fe7c5071ea8a35b31a5532816a693b5e887d7635954c1ee214ac3dba727061a46b58401f862e404d1c0122c62810317ddde5bcec89f13106cb022b9d3f09
-  languageName: node
-  linkType: hard
-
-"@types/d3-scale-chromatic@npm:*":
-  version: 3.1.0
-  resolution: "@types/d3-scale-chromatic@npm:3.1.0"
-  checksum: 10c0/93c564e02d2e97a048e18fe8054e4a935335da6ab75a56c3df197beaa87e69122eef0dfbeb7794d4a444a00e52e3123514ee27cec084bd21f6425b7037828cc2
-  languageName: node
-  linkType: hard
-
-"@types/d3-scale@npm:*":
-  version: 4.0.9
-  resolution: "@types/d3-scale@npm:4.0.9"
-  dependencies:
-    "@types/d3-time": "npm:*"
-  checksum: 10c0/4ac44233c05cd50b65b33ecb35d99fdf07566bcdbc55bc1306b2f27d1c5134d8c560d356f2c8e76b096e9125ffb8d26d95f78d56e210d1c542cb255bdf31d6c8
-  languageName: node
-  linkType: hard
-
-"@types/d3-selection@npm:*":
-  version: 3.0.12
-  resolution: "@types/d3-selection@npm:3.0.12"
-  checksum: 10c0/1fc4036f2b95e17bcbe57247812fc8fdef7b0645d6c583317706a57242e6129907d6c9e17e0351f18e97e71a3a6bc46f19e32578a3c0c55e9e1d052a53292604
-  languageName: node
-  linkType: hard
-
-"@types/d3-shape@npm:*":
-  version: 3.2.0
-  resolution: "@types/d3-shape@npm:3.2.0"
-  dependencies:
-    "@types/d3-path": "npm:*"
-  checksum: 10c0/bffd3795875532747706ffd9978d7078672ca2cfc30f2fd047c5ecab6dac739656f6ca0e7b934c6229a635dd83e7c564e6b3becd347304e620211acca2c1a5a9
-  languageName: node
-  linkType: hard
-
-"@types/d3-time-format@npm:*":
-  version: 4.0.3
-  resolution: "@types/d3-time-format@npm:4.0.3"
-  checksum: 10c0/9ef5e8e2b96b94799b821eed5d61a3d432c7903247966d8ad951b8ce5797fe46554b425cb7888fa5bf604b4663c369d7628c0328ffe80892156671c58d1a7f90
-  languageName: node
-  linkType: hard
-
-"@types/d3-time@npm:*":
-  version: 3.0.4
-  resolution: "@types/d3-time@npm:3.0.4"
-  checksum: 10c0/6d9e2255d63f7a313a543113920c612e957d70da4fb0890931da6c2459010291b8b1f95e149a538500c1c99e7e6c89ffcce5554dd29a31ff134a38ea94b6d174
-  languageName: node
-  linkType: hard
-
-"@types/d3-timer@npm:*":
-  version: 3.0.2
-  resolution: "@types/d3-timer@npm:3.0.2"
-  checksum: 10c0/c644dd9571fcc62b1aa12c03bcad40571553020feeb5811f1d8a937ac1e65b8a04b759b4873aef610e28b8714ac71c9885a4d6c127a048d95118f7e5b506d9e1
-  languageName: node
-  linkType: hard
-
-"@types/d3-transition@npm:*":
-  version: 3.0.9
-  resolution: "@types/d3-transition@npm:3.0.9"
-  dependencies:
-    "@types/d3-selection": "npm:*"
-  checksum: 10c0/4f68b9df7ac745b3491216c54203cbbfa0f117ae4c60e2609cdef2db963582152035407fdff995b10ee383bae2f05b7743493f48e1b8e46df54faa836a8fb7b5
-  languageName: node
-  linkType: hard
-
-"@types/d3-zoom@npm:*":
-  version: 3.0.9
-  resolution: "@types/d3-zoom@npm:3.0.9"
-  dependencies:
-    "@types/d3-interpolate": "npm:*"
-    "@types/d3-selection": "npm:*"
-  checksum: 10c0/4073f0db99b4715346b590bd85ee6ea4b31626065e70c0aff6b980e3ee61354824f3f861fb622e53bbd9011012d65a9d58ae63be4b99e9148999cdffc058b8c7
-  languageName: node
-  linkType: hard
-
-"@types/d3@npm:^7.4.3":
-  version: 7.4.3
-  resolution: "@types/d3@npm:7.4.3"
-  dependencies:
-    "@types/d3-array": "npm:*"
-    "@types/d3-axis": "npm:*"
-    "@types/d3-brush": "npm:*"
-    "@types/d3-chord": "npm:*"
-    "@types/d3-color": "npm:*"
-    "@types/d3-contour": "npm:*"
-    "@types/d3-delaunay": "npm:*"
-    "@types/d3-dispatch": "npm:*"
-    "@types/d3-drag": "npm:*"
-    "@types/d3-dsv": "npm:*"
-    "@types/d3-ease": "npm:*"
-    "@types/d3-fetch": "npm:*"
-    "@types/d3-force": "npm:*"
-    "@types/d3-format": "npm:*"
-    "@types/d3-geo": "npm:*"
-    "@types/d3-hierarchy": "npm:*"
-    "@types/d3-interpolate": "npm:*"
-    "@types/d3-path": "npm:*"
-    "@types/d3-polygon": "npm:*"
-    "@types/d3-quadtree": "npm:*"
-    "@types/d3-random": "npm:*"
-    "@types/d3-scale": "npm:*"
-    "@types/d3-scale-chromatic": "npm:*"
-    "@types/d3-selection": "npm:*"
-    "@types/d3-shape": "npm:*"
-    "@types/d3-time": "npm:*"
-    "@types/d3-time-format": "npm:*"
-    "@types/d3-timer": "npm:*"
-    "@types/d3-transition": "npm:*"
-    "@types/d3-zoom": "npm:*"
-  checksum: 10c0/a9c6d65b13ef3b42c87f2a89ea63a6d5640221869f97d0657b0cb2f1dac96a0f164bf5605643c0794e0de3aa2bf05df198519aaf15d24ca135eb0e8bd8a9d879
-  languageName: node
-  linkType: hard
-
-"@types/geojson@npm:*":
-  version: 7946.0.16
-  resolution: "@types/geojson@npm:7946.0.16"
-  checksum: 10c0/1ff24a288bd5860b766b073ead337d31d73bdc715e5b50a2cee5cb0af57a1ed02cc04ef295f5fa68dc40fe3e4f104dd31282b2b818a5ba3231bc1001ba084e3c
-  languageName: node
-  linkType: hard
-
 "@types/hast@npm:^3.0.0, @types/hast@npm:^3.0.5":
   version: 3.0.5
   resolution: "@types/hast@npm:3.0.5"
@@ -1117,13 +1126,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/trusted-types@npm:^2.0.7":
-  version: 2.0.7
-  resolution: "@types/trusted-types@npm:2.0.7"
-  checksum: 10c0/4c4855f10de7c6c135e0d32ce462419d8abbbc33713b31d294596c0cc34ae1fa6112a2f9da729c8f7a20707782b0d69da3b1f8df6645b0366d08825ca1522e0c
-  languageName: node
-  linkType: hard
-
 "@types/unist@npm:*, @types/unist@npm:^3.0.0":
   version: 3.0.3
   resolution: "@types/unist@npm:3.0.3"
@@ -1142,21 +1144,6 @@ __metadata:
   version: 1.4.0
   resolution: "@ungap/structured-clone@npm:1.4.0"
   checksum: 10c0/be74a389850d02901c836c07f10c1070d7604dab4070ba3c4b77c91665b90b4175d9f186189a02a399cf054fc051d3251418238564a4491d0164969e05c802a2
-  languageName: node
-  linkType: hard
-
-"@upsetjs/venn.js@npm:^2.0.0":
-  version: 2.0.0
-  resolution: "@upsetjs/venn.js@npm:2.0.0"
-  dependencies:
-    d3-selection: "npm:^3.0.0"
-    d3-transition: "npm:^3.0.1"
-  dependenciesMeta:
-    d3-selection:
-      optional: true
-    d3-transition:
-      optional: true
-  checksum: 10c0/b12014d94708ab4df7f5a4b6205c6f23ff235cca2ffe91df3314862b109b826e52f9020c2a2f7527d3712d21c578d6db9cdb60ce46a528739cc18e58d111f724
   languageName: node
   linkType: hard
 
@@ -1435,19 +1422,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"chevrotain@npm:~13.2.0":
-  version: 13.2.0
-  resolution: "chevrotain@npm:13.2.0"
-  dependencies:
-    "@chevrotain/cst-dts-gen": "npm:13.2.0"
-    "@chevrotain/gast": "npm:13.2.0"
-    "@chevrotain/regexp-to-ast": "npm:13.2.0"
-    "@chevrotain/types": "npm:13.2.0"
-    "@chevrotain/utils": "npm:13.2.0"
-  checksum: 10c0/f7384a69c4ef7d43be6fd63a9447af5877de7b66842638d8568a85e7f404a278495d68f0fd9024f12aec886aee9b888c544734549b9c95e03f6e4c6e87fcb1cf
-  languageName: node
-  linkType: hard
-
 "chownr@npm:^3.0.0":
   version: 3.0.0
   resolution: "chownr@npm:3.0.0"
@@ -1478,42 +1452,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"commander@npm:7":
-  version: 7.2.0
-  resolution: "commander@npm:7.2.0"
-  checksum: 10c0/8d690ff13b0356df7e0ebbe6c59b4712f754f4b724d4f473d3cc5b3fdcf978e3a5dc3078717858a2ceb50b0f84d0660a7f22a96cdc50fb877d0c9bb31593d23a
-  languageName: node
-  linkType: hard
-
 "commander@npm:^11.1.0":
   version: 11.1.0
   resolution: "commander@npm:11.1.0"
   checksum: 10c0/13cc6ac875e48780250f723fb81c1c1178d35c5decb1abb1b628b3177af08a8554e76b2c0f29de72d69eef7c864d12613272a71fabef8047922bc622ab75a179
-  languageName: node
-  linkType: hard
-
-"commander@npm:^15.0.0":
-  version: 15.0.0
-  resolution: "commander@npm:15.0.0"
-  checksum: 10c0/539229c171914ea1ccd45ee5f10d924289a12a684ea3a7a44147abe54003c35ed6de9ae4ad198d88c29fdf403dca0428451a388234e6dc01b6faa978fb207206
-  languageName: node
-  linkType: hard
-
-"cose-base@npm:^1.0.0":
-  version: 1.0.3
-  resolution: "cose-base@npm:1.0.3"
-  dependencies:
-    layout-base: "npm:^1.0.0"
-  checksum: 10c0/a6e400b1d101393d6af0967c1353355777c1106c40417c5acaef6ca8bdda41e2fc9398f466d6c85be30290943ad631f2590569f67b3fd5368a0d8318946bd24f
-  languageName: node
-  linkType: hard
-
-"cose-base@npm:^2.2.0":
-  version: 2.2.0
-  resolution: "cose-base@npm:2.2.0"
-  dependencies:
-    layout-base: "npm:^2.0.0"
-  checksum: 10c0/14b9f8100ac322a00777ffb1daeb3321af368bbc9cabe3103943361273baee2003202ffe38e4ab770960b600214224e9c196195a78d589521540aa694df7cdec
   languageName: node
   linkType: hard
 
@@ -1573,418 +1515,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cytoscape-cose-bilkent@npm:^4.1.0":
-  version: 4.1.0
-  resolution: "cytoscape-cose-bilkent@npm:4.1.0"
-  dependencies:
-    cose-base: "npm:^1.0.0"
-  peerDependencies:
-    cytoscape: ^3.2.0
-  checksum: 10c0/5e2480ddba9da1a68e700ed2c674cbfd51e9efdbd55788f1971a68de4eb30708e3b3a5e808bf5628f7a258680406bbe6586d87a9133e02a9bdc1ab1a92f512f2
-  languageName: node
-  linkType: hard
-
-"cytoscape-fcose@npm:^2.2.0":
-  version: 2.2.0
-  resolution: "cytoscape-fcose@npm:2.2.0"
-  dependencies:
-    cose-base: "npm:^2.2.0"
-  peerDependencies:
-    cytoscape: ^3.2.0
-  checksum: 10c0/ce472c9f85b9057e75c5685396f8e1f2468895e71b184913e05ad56dcf3092618fe59a1054f29cb0995051ba8ebe566ad0dd49a58d62845145624bd60cd44917
-  languageName: node
-  linkType: hard
-
-"cytoscape@npm:^3.34.0":
-  version: 3.34.4
-  resolution: "cytoscape@npm:3.34.4"
-  checksum: 10c0/4dcd1f0a0ff61df5d3cfd4359426403e70fdc4c8d38c6c246506b3789514001c46c46cf54575455ab03736920dc09c497a40eaa20d61798f5a2bc31f7f038940
-  languageName: node
-  linkType: hard
-
-"d3-array@npm:1 - 2":
-  version: 2.12.1
-  resolution: "d3-array@npm:2.12.1"
-  dependencies:
-    internmap: "npm:^1.0.0"
-  checksum: 10c0/7eca10427a9f113a4ca6a0f7301127cab26043fd5e362631ef5a0edd1c4b2dd70c56ed317566700c31e4a6d88b55f3951aaba192291817f243b730cb2352882e
-  languageName: node
-  linkType: hard
-
-"d3-array@npm:2 - 3, d3-array@npm:2.10.0 - 3, d3-array@npm:2.5.0 - 3, d3-array@npm:3, d3-array@npm:^3.2.0":
-  version: 3.2.4
-  resolution: "d3-array@npm:3.2.4"
-  dependencies:
-    internmap: "npm:1 - 2"
-  checksum: 10c0/08b95e91130f98c1375db0e0af718f4371ccacef7d5d257727fe74f79a24383e79aba280b9ffae655483ffbbad4fd1dec4ade0119d88c4749f388641c8bf8c50
-  languageName: node
-  linkType: hard
-
-"d3-axis@npm:3":
-  version: 3.0.0
-  resolution: "d3-axis@npm:3.0.0"
-  checksum: 10c0/a271e70ba1966daa5aaf6a7f959ceca3e12997b43297e757c7b945db2e1ead3c6ee226f2abcfa22abbd4e2e28bd2b71a0911794c4e5b911bbba271328a582c78
-  languageName: node
-  linkType: hard
-
-"d3-brush@npm:3":
-  version: 3.0.0
-  resolution: "d3-brush@npm:3.0.0"
-  dependencies:
-    d3-dispatch: "npm:1 - 3"
-    d3-drag: "npm:2 - 3"
-    d3-interpolate: "npm:1 - 3"
-    d3-selection: "npm:3"
-    d3-transition: "npm:3"
-  checksum: 10c0/07baf00334c576da2f68a91fc0da5732c3a5fa19bd3d7aed7fd24d1d674a773f71a93e9687c154176f7246946194d77c48c2d8fed757f5dcb1a4740067ec50a8
-  languageName: node
-  linkType: hard
-
-"d3-chord@npm:3":
-  version: 3.0.1
-  resolution: "d3-chord@npm:3.0.1"
-  dependencies:
-    d3-path: "npm:1 - 3"
-  checksum: 10c0/baa6013914af3f4fe1521f0d16de31a38eb8a71d08ff1dec4741f6f45a828661e5cd3935e39bd14e3032bdc78206c283ca37411da21d46ec3cfc520be6e7a7ce
-  languageName: node
-  linkType: hard
-
-"d3-color@npm:1 - 3, d3-color@npm:3":
-  version: 3.1.0
-  resolution: "d3-color@npm:3.1.0"
-  checksum: 10c0/a4e20e1115fa696fce041fbe13fbc80dc4c19150fa72027a7c128ade980bc0eeeba4bcf28c9e21f0bce0e0dbfe7ca5869ef67746541dcfda053e4802ad19783c
-  languageName: node
-  linkType: hard
-
-"d3-contour@npm:4":
-  version: 4.0.2
-  resolution: "d3-contour@npm:4.0.2"
-  dependencies:
-    d3-array: "npm:^3.2.0"
-  checksum: 10c0/98bc5fbed6009e08707434a952076f39f1cd6ed8b9288253cc3e6a3286e4e80c63c62d84954b20e64bf6e4ededcc69add54d3db25e990784a59c04edd3449032
-  languageName: node
-  linkType: hard
-
-"d3-delaunay@npm:6":
-  version: 6.0.4
-  resolution: "d3-delaunay@npm:6.0.4"
-  dependencies:
-    delaunator: "npm:5"
-  checksum: 10c0/57c3aecd2525664b07c4c292aa11cf49b2752c0cf3f5257f752999399fe3c592de2d418644d79df1f255471eec8057a9cc0c3062ed7128cb3348c45f69597754
-  languageName: node
-  linkType: hard
-
-"d3-dispatch@npm:1 - 3, d3-dispatch@npm:3":
-  version: 3.0.1
-  resolution: "d3-dispatch@npm:3.0.1"
-  checksum: 10c0/6eca77008ce2dc33380e45d4410c67d150941df7ab45b91d116dbe6d0a3092c0f6ac184dd4602c796dc9e790222bad3ff7142025f5fd22694efe088d1d941753
-  languageName: node
-  linkType: hard
-
-"d3-drag@npm:2 - 3, d3-drag@npm:3":
-  version: 3.0.0
-  resolution: "d3-drag@npm:3.0.0"
-  dependencies:
-    d3-dispatch: "npm:1 - 3"
-    d3-selection: "npm:3"
-  checksum: 10c0/d2556e8dc720741a443b595a30af403dd60642dfd938d44d6e9bfc4c71a962142f9a028c56b61f8b4790b65a34acad177d1263d66f103c3c527767b0926ef5aa
-  languageName: node
-  linkType: hard
-
-"d3-dsv@npm:1 - 3, d3-dsv@npm:3":
-  version: 3.0.1
-  resolution: "d3-dsv@npm:3.0.1"
-  dependencies:
-    commander: "npm:7"
-    iconv-lite: "npm:0.6"
-    rw: "npm:1"
-  bin:
-    csv2json: bin/dsv2json.js
-    csv2tsv: bin/dsv2dsv.js
-    dsv2dsv: bin/dsv2dsv.js
-    dsv2json: bin/dsv2json.js
-    json2csv: bin/json2dsv.js
-    json2dsv: bin/json2dsv.js
-    json2tsv: bin/json2dsv.js
-    tsv2csv: bin/dsv2dsv.js
-    tsv2json: bin/dsv2json.js
-  checksum: 10c0/10e6af9e331950ed258f34ab49ac1b7060128ef81dcf32afc790bd1f7e8c3cc2aac7f5f875250a83f21f39bb5925fbd0872bb209f8aca32b3b77d32bab8a65ab
-  languageName: node
-  linkType: hard
-
-"d3-ease@npm:1 - 3, d3-ease@npm:3":
-  version: 3.0.1
-  resolution: "d3-ease@npm:3.0.1"
-  checksum: 10c0/fec8ef826c0cc35cda3092c6841e07672868b1839fcaf556e19266a3a37e6bc7977d8298c0fcb9885e7799bfdcef7db1baaba9cd4dcf4bc5e952cf78574a88b0
-  languageName: node
-  linkType: hard
-
-"d3-fetch@npm:3":
-  version: 3.0.1
-  resolution: "d3-fetch@npm:3.0.1"
-  dependencies:
-    d3-dsv: "npm:1 - 3"
-  checksum: 10c0/4f467a79bf290395ac0cbb5f7562483f6a18668adc4c8eb84c9d3eff048b6f6d3b6f55079ba1ebf1908dabe000c941d46be447f8d78453b2dad5fb59fb6aa93b
-  languageName: node
-  linkType: hard
-
-"d3-force@npm:3":
-  version: 3.0.0
-  resolution: "d3-force@npm:3.0.0"
-  dependencies:
-    d3-dispatch: "npm:1 - 3"
-    d3-quadtree: "npm:1 - 3"
-    d3-timer: "npm:1 - 3"
-  checksum: 10c0/220a16a1a1ac62ba56df61028896e4b52be89c81040d20229c876efc8852191482c233f8a52bb5a4e0875c321b8e5cb6413ef3dfa4d8fe79eeb7d52c587f52cf
-  languageName: node
-  linkType: hard
-
-"d3-format@npm:1 - 3, d3-format@npm:3":
-  version: 3.1.2
-  resolution: "d3-format@npm:3.1.2"
-  checksum: 10c0/0de452ae07585238e7f01607a7e0066665c34609652188b6ac7dc9f424f69465a425e07d16d79bd0e5955202ac7f241c66d0c76f68a79fc6f4857c94cf420652
-  languageName: node
-  linkType: hard
-
-"d3-geo@npm:3":
-  version: 3.1.1
-  resolution: "d3-geo@npm:3.1.1"
-  dependencies:
-    d3-array: "npm:2.5.0 - 3"
-  checksum: 10c0/d32270dd2dc8ac3ea63e8805d63239c4c8ec6c0d339d73b5e5a30a87f8f54db22a78fb434369799465eae169503b25f9a107c642c8a16c32a3285bc0e6d8e8c1
-  languageName: node
-  linkType: hard
-
-"d3-hierarchy@npm:3":
-  version: 3.1.2
-  resolution: "d3-hierarchy@npm:3.1.2"
-  checksum: 10c0/6dcdb480539644aa7fc0d72dfc7b03f99dfbcdf02714044e8c708577e0d5981deb9d3e99bbbb2d26422b55bcc342ac89a0fa2ea6c9d7302e2fc0951dd96f89cf
-  languageName: node
-  linkType: hard
-
-"d3-interpolate@npm:1 - 3, d3-interpolate@npm:1.2.0 - 3, d3-interpolate@npm:3":
-  version: 3.0.1
-  resolution: "d3-interpolate@npm:3.0.1"
-  dependencies:
-    d3-color: "npm:1 - 3"
-  checksum: 10c0/19f4b4daa8d733906671afff7767c19488f51a43d251f8b7f484d5d3cfc36c663f0a66c38fe91eee30f40327443d799be17169f55a293a3ba949e84e57a33e6a
-  languageName: node
-  linkType: hard
-
-"d3-path@npm:1":
-  version: 1.0.9
-  resolution: "d3-path@npm:1.0.9"
-  checksum: 10c0/e35e84df5abc18091f585725b8235e1fa97efc287571585427d3a3597301e6c506dea56b11dfb3c06ca5858b3eb7f02c1bf4f6a716aa9eade01c41b92d497eb5
-  languageName: node
-  linkType: hard
-
-"d3-path@npm:1 - 3, d3-path@npm:3, d3-path@npm:^3.1.0":
-  version: 3.1.0
-  resolution: "d3-path@npm:3.1.0"
-  checksum: 10c0/dc1d58ec87fa8319bd240cf7689995111a124b141428354e9637aa83059eb12e681f77187e0ada5dedfce346f7e3d1f903467ceb41b379bfd01cd8e31721f5da
-  languageName: node
-  linkType: hard
-
-"d3-polygon@npm:3":
-  version: 3.0.1
-  resolution: "d3-polygon@npm:3.0.1"
-  checksum: 10c0/e236aa7f33efa9a4072907af7dc119f85b150a0716759d4fe5f12f62573018264a6cbde8617fbfa6944a7ae48c1c0c8d3f39ae72e11f66dd471e9b5e668385df
-  languageName: node
-  linkType: hard
-
-"d3-quadtree@npm:1 - 3, d3-quadtree@npm:3":
-  version: 3.0.1
-  resolution: "d3-quadtree@npm:3.0.1"
-  checksum: 10c0/18302d2548bfecaef788152397edec95a76400fd97d9d7f42a089ceb68d910f685c96579d74e3712d57477ed042b056881b47cd836a521de683c66f47ce89090
-  languageName: node
-  linkType: hard
-
-"d3-random@npm:3":
-  version: 3.0.1
-  resolution: "d3-random@npm:3.0.1"
-  checksum: 10c0/987a1a1bcbf26e6cf01fd89d5a265b463b2cea93560fc17d9b1c45e8ed6ff2db5924601bcceb808de24c94133f000039eb7fa1c469a7a844ccbf1170cbb25b41
-  languageName: node
-  linkType: hard
-
-"d3-sankey@npm:^0.12.3":
-  version: 0.12.3
-  resolution: "d3-sankey@npm:0.12.3"
-  dependencies:
-    d3-array: "npm:1 - 2"
-    d3-shape: "npm:^1.2.0"
-  checksum: 10c0/261debb01a13269f6fc53b9ebaef174a015d5ad646242c23995bf514498829ab8b8f920a7873724a7494288b46bea3ce7ebc5a920b745bc8ae4caa5885cf5204
-  languageName: node
-  linkType: hard
-
-"d3-scale-chromatic@npm:3":
-  version: 3.1.0
-  resolution: "d3-scale-chromatic@npm:3.1.0"
-  dependencies:
-    d3-color: "npm:1 - 3"
-    d3-interpolate: "npm:1 - 3"
-  checksum: 10c0/9a3f4671ab0b971f4a411b42180d7cf92bfe8e8584e637ce7e698d705e18d6d38efbd20ec64f60cc0dfe966c20d40fc172565bc28aaa2990c0a006360eed91af
-  languageName: node
-  linkType: hard
-
-"d3-scale@npm:4":
-  version: 4.0.2
-  resolution: "d3-scale@npm:4.0.2"
-  dependencies:
-    d3-array: "npm:2.10.0 - 3"
-    d3-format: "npm:1 - 3"
-    d3-interpolate: "npm:1.2.0 - 3"
-    d3-time: "npm:2.1.1 - 3"
-    d3-time-format: "npm:2 - 4"
-  checksum: 10c0/65d9ad8c2641aec30ed5673a7410feb187a224d6ca8d1a520d68a7d6eac9d04caedbff4713d1e8545be33eb7fec5739983a7ab1d22d4e5ad35368c6729d362f1
-  languageName: node
-  linkType: hard
-
-"d3-selection@npm:2 - 3, d3-selection@npm:3, d3-selection@npm:^3.0.0":
-  version: 3.0.0
-  resolution: "d3-selection@npm:3.0.0"
-  checksum: 10c0/e59096bbe8f0cb0daa1001d9bdd6dbc93a688019abc97d1d8b37f85cd3c286a6875b22adea0931b0c88410d025563e1643019161a883c516acf50c190a11b56b
-  languageName: node
-  linkType: hard
-
-"d3-shape@npm:3":
-  version: 3.2.0
-  resolution: "d3-shape@npm:3.2.0"
-  dependencies:
-    d3-path: "npm:^3.1.0"
-  checksum: 10c0/f1c9d1f09926daaf6f6193ae3b4c4b5521e81da7d8902d24b38694517c7f527ce3c9a77a9d3a5722ad1e3ff355860b014557b450023d66a944eabf8cfde37132
-  languageName: node
-  linkType: hard
-
-"d3-shape@npm:^1.2.0":
-  version: 1.3.7
-  resolution: "d3-shape@npm:1.3.7"
-  dependencies:
-    d3-path: "npm:1"
-  checksum: 10c0/548057ce59959815decb449f15632b08e2a1bdce208f9a37b5f98ec7629dda986c2356bc7582308405ce68aedae7d47b324df41507404df42afaf352907577ae
-  languageName: node
-  linkType: hard
-
-"d3-time-format@npm:2 - 4, d3-time-format@npm:4":
-  version: 4.1.0
-  resolution: "d3-time-format@npm:4.1.0"
-  dependencies:
-    d3-time: "npm:1 - 3"
-  checksum: 10c0/735e00fb25a7fd5d418fac350018713ae394eefddb0d745fab12bbff0517f9cdb5f807c7bbe87bb6eeb06249662f8ea84fec075f7d0cd68609735b2ceb29d206
-  languageName: node
-  linkType: hard
-
-"d3-time@npm:1 - 3, d3-time@npm:2.1.1 - 3, d3-time@npm:3":
-  version: 3.1.0
-  resolution: "d3-time@npm:3.1.0"
-  dependencies:
-    d3-array: "npm:2 - 3"
-  checksum: 10c0/a984f77e1aaeaa182679b46fbf57eceb6ebdb5f67d7578d6f68ef933f8eeb63737c0949991618a8d29472dbf43736c7d7f17c452b2770f8c1271191cba724ca1
-  languageName: node
-  linkType: hard
-
-"d3-timer@npm:1 - 3, d3-timer@npm:3":
-  version: 3.0.1
-  resolution: "d3-timer@npm:3.0.1"
-  checksum: 10c0/d4c63cb4bb5461d7038aac561b097cd1c5673969b27cbdd0e87fa48d9300a538b9e6f39b4a7f0e3592ef4f963d858c8a9f0e92754db73116770856f2fc04561a
-  languageName: node
-  linkType: hard
-
-"d3-transition@npm:2 - 3, d3-transition@npm:3, d3-transition@npm:^3.0.1":
-  version: 3.0.1
-  resolution: "d3-transition@npm:3.0.1"
-  dependencies:
-    d3-color: "npm:1 - 3"
-    d3-dispatch: "npm:1 - 3"
-    d3-ease: "npm:1 - 3"
-    d3-interpolate: "npm:1 - 3"
-    d3-timer: "npm:1 - 3"
-  peerDependencies:
-    d3-selection: 2 - 3
-  checksum: 10c0/4e74535dda7024aa43e141635b7522bb70cf9d3dfefed975eb643b36b864762eca67f88fafc2ca798174f83ca7c8a65e892624f824b3f65b8145c6a1a88dbbad
-  languageName: node
-  linkType: hard
-
-"d3-zoom@npm:3":
-  version: 3.0.0
-  resolution: "d3-zoom@npm:3.0.0"
-  dependencies:
-    d3-dispatch: "npm:1 - 3"
-    d3-drag: "npm:2 - 3"
-    d3-interpolate: "npm:1 - 3"
-    d3-selection: "npm:2 - 3"
-    d3-transition: "npm:2 - 3"
-  checksum: 10c0/ee2036479049e70d8c783d594c444fe00e398246048e3f11a59755cd0e21de62ece3126181b0d7a31bf37bcf32fd726f83ae7dea4495ff86ec7736ce5ad36fd3
-  languageName: node
-  linkType: hard
-
-"d3@npm:^7.9.0":
-  version: 7.9.0
-  resolution: "d3@npm:7.9.0"
-  dependencies:
-    d3-array: "npm:3"
-    d3-axis: "npm:3"
-    d3-brush: "npm:3"
-    d3-chord: "npm:3"
-    d3-color: "npm:3"
-    d3-contour: "npm:4"
-    d3-delaunay: "npm:6"
-    d3-dispatch: "npm:3"
-    d3-drag: "npm:3"
-    d3-dsv: "npm:3"
-    d3-ease: "npm:3"
-    d3-fetch: "npm:3"
-    d3-force: "npm:3"
-    d3-format: "npm:3"
-    d3-geo: "npm:3"
-    d3-hierarchy: "npm:3"
-    d3-interpolate: "npm:3"
-    d3-path: "npm:3"
-    d3-polygon: "npm:3"
-    d3-quadtree: "npm:3"
-    d3-random: "npm:3"
-    d3-scale: "npm:4"
-    d3-scale-chromatic: "npm:3"
-    d3-selection: "npm:3"
-    d3-shape: "npm:3"
-    d3-time: "npm:3"
-    d3-time-format: "npm:4"
-    d3-timer: "npm:3"
-    d3-transition: "npm:3"
-    d3-zoom: "npm:3"
-  checksum: 10c0/3dd9c08c73cfaa69c70c49e603c85e049c3904664d9c79a1a52a0f52795828a1ff23592dc9a7b2257e711d68a615472a13103c212032f38e016d609796e087e8
-  languageName: node
-  linkType: hard
-
-"dagre-d3-es@npm:7.0.14":
-  version: 7.0.14
-  resolution: "dagre-d3-es@npm:7.0.14"
-  dependencies:
-    d3: "npm:^7.9.0"
-    lodash-es: "npm:^4.17.21"
-  checksum: 10c0/0dc91fc79300eb0a4eab5a48a76c2baf3ce439c389d19e2f015729bb57dafd75e1e9a4c2880daf016e81ee45caca7b21745c13b23b6cd2a786ce84767e88323e
-  languageName: node
-  linkType: hard
-
-"dayjs@npm:^1.11.21":
-  version: 1.11.23
-  resolution: "dayjs@npm:1.11.23"
-  checksum: 10c0/69ab04bf19c676e44ab50cc2fca223d265f3dafd107151ef3b0f3ad74d360c37caa602abe62f87cb25d90bd9f6bee003698af47df5b0dbf10a998b7b5f3bb3f1
-  languageName: node
-  linkType: hard
-
 "defu@npm:^6.1.5":
   version: 6.1.7
   resolution: "defu@npm:6.1.7"
   checksum: 10c0/e6635388103c8be3c574ac31302f6930e5e6eeedba32cb1b30cf993c7d9fb571aec2485446dfa23bfa63e55e66156fe109027a9695db82a50f931e91e8d4bedb
-  languageName: node
-  linkType: hard
-
-"delaunator@npm:5":
-  version: 5.1.0
-  resolution: "delaunator@npm:5.1.0"
-  dependencies:
-    robust-predicates: "npm:^3.0.2"
-  checksum: 10c0/6489e3598212ab8759575e30f3ac26063471846e25c779048f441f2ccefd25efb9a52275e7e8e3dcc5bf5bc5c35169cf1de27f985d359fd5a24057be88fd1817
   languageName: node
   linkType: hard
 
@@ -2038,18 +1572,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dompurify@npm:^3.4.12":
-  version: 3.5.2
-  resolution: "dompurify@npm:3.5.2"
-  dependencies:
-    "@types/trusted-types": "npm:^2.0.7"
-  dependenciesMeta:
-    "@types/trusted-types":
-      optional: true
-  checksum: 10c0/58f591f15cda318f66917d35844ec119b99e00d03b0f3d1de28caf9f36baa36462fdc70199e1bdad321b7a6cce91db6197f7ea50d58292f9cf76de0ecc0c816c
-  languageName: node
-  linkType: hard
-
 "domutils@npm:^3.2.2":
   version: 3.2.2
   resolution: "domutils@npm:3.2.2"
@@ -2058,13 +1580,6 @@ __metadata:
     domelementtype: "npm:^2.3.0"
     domhandler: "npm:^5.0.3"
   checksum: 10c0/47938f473b987ea71cd59e59626eb8666d3aa8feba5266e45527f3b636c7883cca7e582d901531961f742c519d7514636b7973353b648762b2e3bedbf235fada
-  languageName: node
-  linkType: hard
-
-"elkjs@npm:^0.9.3":
-  version: 0.9.3
-  resolution: "elkjs@npm:0.9.3"
-  checksum: 10c0/caf544ff4fce8442d1d3dd6dface176c9b2fe26fc1e34f56122828e6eef7d2d7fe70d3202f9f3ecf0feb6287d4c8430949f483e63e450a7454bb39ccffab3808
   languageName: node
   linkType: hard
 
@@ -2086,20 +1601,6 @@ __metadata:
   version: 2.2.1
   resolution: "env-paths@npm:2.2.1"
   checksum: 10c0/285325677bf00e30845e330eec32894f5105529db97496ee3f598478e50f008c5352a41a30e5e72ec9de8a542b5a570b85699cd63bd2bc646dbcb9f311d83bc4
-  languageName: node
-  linkType: hard
-
-"es-toolkit@npm:^1.45.1":
-  version: 1.53.1
-  resolution: "es-toolkit@npm:1.53.1"
-  dependenciesMeta:
-    "@trivago/prettier-plugin-sort-imports@4.3.0":
-      unplugged: true
-    prettier-plugin-sort-re-exports@0.0.1:
-      unplugged: true
-    vitepress-plugin-sandpack@1.1.4:
-      unplugged: true
-  checksum: 10c0/d91b1585acbc7768adbf8767b6c554c4112658fda9ccd5d244db5a853e9ee336dd1269422bc21ff63ec798d39c343b4dde5968c2a05c153163c5b91c2de5abcd
   languageName: node
   linkType: hard
 
@@ -2164,13 +1665,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"hachure-fill@npm:^0.5.2":
-  version: 0.5.2
-  resolution: "hachure-fill@npm:0.5.2"
-  checksum: 10c0/307e3b6f9f2d3c11a82099c3f71eecbb9c440c00c1f896ac1732c23e6dbff16a92bb893d222b8b721b89cf11e58649ca60b4c24e5663f705f877cefd40153429
-  languageName: node
-  linkType: hard
-
 "hast-util-to-html@npm:^9.0.5":
   version: 9.0.6
   resolution: "hast-util-to-html@npm:9.0.6"
@@ -2213,72 +1707,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"iconv-lite@npm:0.6":
-  version: 0.6.3
-  resolution: "iconv-lite@npm:0.6.3"
-  dependencies:
-    safer-buffer: "npm:>= 2.1.2 < 3.0.0"
-  checksum: 10c0/98102bc66b33fcf5ac044099d1257ba0b7ad5e3ccd3221f34dd508ab4070edff183276221684e1e0555b145fce0850c9f7d2b60a9fcac50fbb4ea0d6e845a3b1
-  languageName: node
-  linkType: hard
-
-"import-meta-resolve@npm:^4.2.0":
-  version: 4.2.0
-  resolution: "import-meta-resolve@npm:4.2.0"
-  checksum: 10c0/3ee8aeecb61d19b49d2703987f977e9d1c7d4ba47db615a570eaa02fe414f40dfa63f7b953e842cbe8470d26df6371332bfcf21b2fd92b0112f9fea80dde2c4c
-  languageName: node
-  linkType: hard
-
-"internmap@npm:1 - 2":
-  version: 2.0.3
-  resolution: "internmap@npm:2.0.3"
-  checksum: 10c0/8cedd57f07bbc22501516fbfc70447f0c6812871d471096fad9ea603516eacc2137b633633daf432c029712df0baefd793686388ddf5737e3ea15074b877f7ed
-  languageName: node
-  linkType: hard
-
-"internmap@npm:^1.0.0":
-  version: 1.0.1
-  resolution: "internmap@npm:1.0.1"
-  checksum: 10c0/60942be815ca19da643b6d4f23bd0bf4e8c97abbd080fb963fe67583b60bdfb3530448ad4486bae40810e92317bded9995cc31411218acc750d72cd4e8646eee
-  languageName: node
-  linkType: hard
-
 "isexe@npm:^4.0.0":
   version: 4.0.0
   resolution: "isexe@npm:4.0.0"
   checksum: 10c0/5884815115bceac452877659a9c7726382531592f43dc29e5d48b7c4100661aed54018cb90bd36cb2eaeba521092570769167acbb95c18d39afdccbcca06c5ce
-  languageName: node
-  linkType: hard
-
-"katex@npm:^0.18.0":
-  version: 0.18.11
-  resolution: "katex@npm:0.18.11"
-  dependencies:
-    commander: "npm:^15.0.0"
-  bin:
-    katex: cli.js
-  checksum: 10c0/a0085e70d65e9fafea8a4290ca0ca9095e1e53b5644daa3baaceceaef2eef316e46438c8ef5446193ffc5a03912f07eaf26e37a8cef261b1646c363e5c510972
-  languageName: node
-  linkType: hard
-
-"khroma@npm:^2.1.0":
-  version: 2.1.0
-  resolution: "khroma@npm:2.1.0"
-  checksum: 10c0/634d98753ff5d2540491cafeb708fc98de0d43f4e6795256d5c8f6e3ad77de93049ea41433928fda3697adf7bbe6fe27351858f6d23b78f8b5775ef314c59891
-  languageName: node
-  linkType: hard
-
-"layout-base@npm:^1.0.0":
-  version: 1.0.2
-  resolution: "layout-base@npm:1.0.2"
-  checksum: 10c0/2a55d0460fd9f6ed53d7e301b9eb3dea19bda03815d616a40665ce6dc75c1f4d62e1ca19a897da1cfaf6de1b91de59cd6f2f79ba1258f3d7fccc7d46ca7f3337
-  languageName: node
-  linkType: hard
-
-"layout-base@npm:^2.0.0":
-  version: 2.0.1
-  resolution: "layout-base@npm:2.0.1"
-  checksum: 10c0/a44df9ef3cbff9916a10f616635e22b5787c89fa62b2fec6f99e8e6ee512c7cebd22668ce32dab5a83c934ba0a309c51a678aa0b40d70853de6c357893c0a88b
   languageName: node
   linkType: hard
 
@@ -2402,13 +1834,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lodash-es@npm:^4.17.21":
-  version: 4.18.1
-  resolution: "lodash-es@npm:4.18.1"
-  checksum: 10c0/35d4dcf87ef07f8d090f409447575800108057e360b445f590d0d25d09e3d1e33a163d2fc100d4d072b0f901d5e2fc533cd7c4bfd8eeb38a06abec693823c8b8
-  languageName: node
-  linkType: hard
-
 "magic-string@npm:^0.30.21":
   version: 0.30.21
   resolution: "magic-string@npm:0.30.21"
@@ -2429,15 +1854,6 @@ __metadata:
   version: 4.0.1
   resolution: "markdown-it-link-attributes@npm:4.0.1"
   checksum: 10c0/2033214ca0af1c94bc9493c2f3a7c6e5e73cec9f6655e043bc14e256b23c70bac768525ca4723f40e6ac850b36d43b64285b21ca03fedcb2f3436ef0c96355e3
-  languageName: node
-  linkType: hard
-
-"marked@npm:^16.3.0":
-  version: 16.4.2
-  resolution: "marked@npm:16.4.2"
-  bin:
-    marked: bin/marked.js
-  checksum: 10c0/fc6051142172454f2023f3d6b31cca92879ec8e1b96457086a54c70354c74b00e1b6543a76a1fad6d399366f52b90a848f6ffb8e1d65a5baff87f3ba9b8f1847
   languageName: node
   linkType: hard
 
@@ -2472,34 +1888,50 @@ __metadata:
   languageName: node
   linkType: hard
 
-"mermaid@npm:^12.2.0":
-  version: 12.2.0
-  resolution: "mermaid@npm:12.2.0"
+"mermaid@npm:^13.0.0":
+  version: 13.0.0
+  resolution: "mermaid@npm:13.0.0"
   dependencies:
-    "@braintree/sanitize-url": "npm:^7.1.2"
-    "@iconify/utils": "npm:^3.0.2"
-    "@mermaid-js/parser": "npm:^2.0.1"
-    "@types/d3": "npm:^7.4.3"
-    "@upsetjs/venn.js": "npm:^2.0.0"
-    chevrotain: "npm:~13.2.0"
-    cytoscape: "npm:^3.34.0"
-    cytoscape-cose-bilkent: "npm:^4.1.0"
-    cytoscape-fcose: "npm:^2.2.0"
-    d3: "npm:^7.9.0"
-    d3-sankey: "npm:^0.12.3"
-    dagre-d3-es: "npm:7.0.14"
-    dayjs: "npm:^1.11.21"
-    dompurify: "npm:^3.4.12"
-    elkjs: "npm:^0.9.3"
-    es-toolkit: "npm:^1.45.1"
-    katex: "npm:^0.18.0"
-    khroma: "npm:^2.1.0"
-    marked: "npm:^16.3.0"
-    roughjs: "npm:^4.6.6"
-    stylis: "npm:^4.3.6"
-    ts-dedent: "npm:^2.2.0"
-    uuid: "npm:^11.1.0 || ^12 || ^13 || ^14.0.0"
-  checksum: 10c0/6b9e745667febde92ce9c01f1ee8dcd8df77b489a724a131c5340895f12d85de36fd7c52477e6cfb69aa43c2e74bd420b8adb4e9b78c430c4a7f5a5dfe8ad784
+    "@mermaid-js/core": "npm:13.0.0"
+    "@mermaid-js/diagram-agentflow": "npm:13.0.0"
+    "@mermaid-js/diagram-architecture": "npm:13.0.0"
+    "@mermaid-js/diagram-block": "npm:13.0.0"
+    "@mermaid-js/diagram-c4": "npm:13.0.0"
+    "@mermaid-js/diagram-class": "npm:13.0.0"
+    "@mermaid-js/diagram-cynefin": "npm:13.0.0"
+    "@mermaid-js/diagram-er": "npm:13.0.0"
+    "@mermaid-js/diagram-eventmodeling": "npm:13.0.0"
+    "@mermaid-js/diagram-flowchart": "npm:13.0.0"
+    "@mermaid-js/diagram-gantt": "npm:13.0.0"
+    "@mermaid-js/diagram-gitgraph": "npm:13.0.0"
+    "@mermaid-js/diagram-info": "npm:13.0.0"
+    "@mermaid-js/diagram-ishikawa": "npm:13.0.0"
+    "@mermaid-js/diagram-journey": "npm:13.0.0"
+    "@mermaid-js/diagram-json": "npm:13.0.0"
+    "@mermaid-js/diagram-kanban": "npm:13.0.0"
+    "@mermaid-js/diagram-mindmap": "npm:13.0.0"
+    "@mermaid-js/diagram-packet": "npm:13.0.0"
+    "@mermaid-js/diagram-pie": "npm:13.0.0"
+    "@mermaid-js/diagram-quadrant": "npm:13.0.0"
+    "@mermaid-js/diagram-radar": "npm:13.0.0"
+    "@mermaid-js/diagram-railroad": "npm:13.0.0"
+    "@mermaid-js/diagram-requirement": "npm:13.0.0"
+    "@mermaid-js/diagram-sankey": "npm:13.0.0"
+    "@mermaid-js/diagram-sequence": "npm:13.0.0"
+    "@mermaid-js/diagram-state": "npm:13.0.0"
+    "@mermaid-js/diagram-timeline": "npm:13.0.0"
+    "@mermaid-js/diagram-treemap": "npm:13.0.0"
+    "@mermaid-js/diagram-treeview": "npm:13.0.0"
+    "@mermaid-js/diagram-usecase": "npm:13.0.0"
+    "@mermaid-js/diagram-venn": "npm:13.0.0"
+    "@mermaid-js/diagram-wardley": "npm:13.0.0"
+    "@mermaid-js/diagram-xychart": "npm:13.0.0"
+    "@mermaid-js/diagram-zenuml": "npm:13.0.0"
+    "@mermaid-js/mermaid-base": "npm:13.0.0"
+    "@mermaid-js/shared": "npm:13.0.0"
+  bin:
+    mermaid: ./dist/cli.js
+  checksum: 10c0/d40e530636feb8c4e36164abb228cdf877a08aa990c34ef1b5ce163bb94a91364542f13ecdb58ca94a23f81f564f42bb7d3506805b2accae5b99d1c7a942408f
   languageName: node
   linkType: hard
 
@@ -2642,20 +2074,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"package-manager-detector@npm:^1.8.0":
-  version: 1.9.0
-  resolution: "package-manager-detector@npm:1.9.0"
-  checksum: 10c0/c901b08e9d284e9b517d27be1783fc279f3e814fac9de4c30441129a3a4b1475b16314ff95b98268daf49e20d5076478c50bc7b1b3ff8a591eb39f03f02dbb16
-  languageName: node
-  linkType: hard
-
-"path-data-parser@npm:0.1.0, path-data-parser@npm:^0.1.0":
-  version: 0.1.0
-  resolution: "path-data-parser@npm:0.1.0"
-  checksum: 10c0/ba22d54669a8bc4a3df27431fe667900685585d1196085b803d0aa4066b83e709bbf2be7c1d2b56e706b49cc698231d55947c22abbfc4843ca424bbf8c985745
-  languageName: node
-  linkType: hard
-
 "pathe@npm:^2.0.3":
   version: 2.0.3
   resolution: "pathe@npm:2.0.3"
@@ -2701,23 +2119,6 @@ __metadata:
   bin:
     playwright: cli.js
   checksum: 10c0/edf52d0a79feca37bf383e841a467aa68750684128218eac560063991c9e4b615a94901f580cd8a088bb05fd53008ab4a0e5e8d976067698b60ae5d1de2459f3
-  languageName: node
-  linkType: hard
-
-"points-on-curve@npm:0.2.0, points-on-curve@npm:^0.2.0":
-  version: 0.2.0
-  resolution: "points-on-curve@npm:0.2.0"
-  checksum: 10c0/f0d92343fcc2ad1f48334633e580574c1e0e28038a756133e171e537f270d6d64203feada5ee556e36f448a1b46e0306dee07b30f589f4e3ad720f6ee38ef48c
-  languageName: node
-  linkType: hard
-
-"points-on-path@npm:^0.2.1":
-  version: 0.2.1
-  resolution: "points-on-path@npm:0.2.1"
-  dependencies:
-    path-data-parser: "npm:0.1.0"
-    points-on-curve: "npm:0.2.0"
-  checksum: 10c0/a7010340f9f196976f61838e767bb7b0b7f6273ab4fb9eb37c61001fe26fbfc3fcd63c96d5e85b9a4ab579213ab366f2ddaaf60e2a9253e2b91a62db33f395ba
   languageName: node
   linkType: hard
 
@@ -2801,13 +2202,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"robust-predicates@npm:^3.0.2":
-  version: 3.0.3
-  resolution: "robust-predicates@npm:3.0.3"
-  checksum: 10c0/ae23a0318be809545f091a076818747848f144495491e24e6df5d767f2bad0a1501bbeac34e78b74681d1437ecff0585f593ebfe6c8d49a50e79c5053b962693
-  languageName: node
-  linkType: hard
-
 "rolldown@npm:~1.2.18":
   version: 1.2.19
   resolution: "rolldown@npm:1.2.19"
@@ -2866,32 +2260,6 @@ __metadata:
   bin:
     rolldown: ./bin/cli.mjs
   checksum: 10c0/96eac4282fb209b20d790fbc78205f9ef4b16d25645924b6a54ae30a6486acc6c038ab7e86f61739d75dc710cd0ce2cfcc623d4693ad7fd4e9e66cc04452ebed
-  languageName: node
-  linkType: hard
-
-"roughjs@npm:^4.6.6":
-  version: 4.6.6
-  resolution: "roughjs@npm:4.6.6"
-  dependencies:
-    hachure-fill: "npm:^0.5.2"
-    path-data-parser: "npm:^0.1.0"
-    points-on-curve: "npm:^0.2.0"
-    points-on-path: "npm:^0.2.1"
-  checksum: 10c0/68c11bf4516aa014cef2fe52426a9bab237c2f500d13e1a4f13b523cb5723667bf2d92b9619325efdc5bc2a193588ff5af8d51683df17cfb8720e96fe2b92b0c
-  languageName: node
-  linkType: hard
-
-"rw@npm:1":
-  version: 1.3.3
-  resolution: "rw@npm:1.3.3"
-  checksum: 10c0/b1e1ef37d1e79d9dc7050787866e30b6ddcb2625149276045c262c6b4d53075ddc35f387a856a8e76f0d0df59f4cd58fe24707e40797ebee66e542b840ed6a53
-  languageName: node
-  linkType: hard
-
-"safer-buffer@npm:>= 2.1.2 < 3.0.0":
-  version: 2.1.2
-  resolution: "safer-buffer@npm:2.1.2"
-  checksum: 10c0/7e3c8b2e88a1841c9671094bbaeebd94448111dd90a81a1f606f3f67708a6ec57763b3b47f06da09fc6054193e0e6709e77325415dc8422b04497a8070fa02d4
   languageName: node
   linkType: hard
 
@@ -3057,13 +2425,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"stylis@npm:^4.3.6":
-  version: 4.4.0
-  resolution: "stylis@npm:4.4.0"
-  checksum: 10c0/259be096d90dfbfe903c8656dcb7591e52a421e577e950ef42ebd9ca02f387623a1165dd08761492fb6e92a7a562d62a53a694a10b0a2f6dcd7a0db107b4bf55
-  languageName: node
-  linkType: hard
-
 "svgo@npm:^4.0.0":
   version: 4.1.0
   resolution: "svgo@npm:4.1.0"
@@ -3101,13 +2462,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tinyexec@npm:^1.3.1":
-  version: 1.3.1
-  resolution: "tinyexec@npm:1.3.1"
-  checksum: 10c0/c590369cb3fa73cc18a3998caec8a00f9712d91309c881be3ac52b160fb2f80c7b1fbf3591858ab6abab47ad55385b0c86ec19982e32441a01f55298dab9ccd2
-  languageName: node
-  linkType: hard
-
 "tinyglobby@npm:^0.2.12, tinyglobby@npm:^0.2.17":
   version: 0.2.17
   resolution: "tinyglobby@npm:0.2.17"
@@ -3122,13 +2476,6 @@ __metadata:
   version: 3.0.1
   resolution: "trim-lines@npm:3.0.1"
   checksum: 10c0/3a1611fa9e52aa56a94c69951a9ea15b8aaad760eaa26c56a65330dc8adf99cb282fc07cc9d94968b7d4d88003beba220a7278bbe2063328eb23fb56f9509e94
-  languageName: node
-  linkType: hard
-
-"ts-dedent@npm:^2.2.0":
-  version: 2.3.0
-  resolution: "ts-dedent@npm:2.3.0"
-  checksum: 10c0/bfc3331e0740191c0134fb526e7f01e16657e50955c9395de14703c6ef17119c91651fa044cf558dc9c1dbb0fe1b2a74e303aeebcbd5e3b31acd14f72f545a54
   languageName: node
   linkType: hard
 
@@ -3191,15 +2538,6 @@ __metadata:
     unist-util-is: "npm:^6.0.0"
     unist-util-visit-parents: "npm:^6.1.0"
   checksum: 10c0/7ec83a1e0e55ecc45acb16f10e2953fdb0fa0b1e78a9c6df1b30b87c3d9169f1f4bc65457f165f782edb1a8b33eb86b843ef128127d535fba6aca3684282bd81
-  languageName: node
-  linkType: hard
-
-"uuid@npm:^11.1.0 || ^12 || ^13 || ^14.0.0":
-  version: 14.0.3
-  resolution: "uuid@npm:14.0.3"
-  bin:
-    uuid: dist-node/bin/uuid
-  checksum: 10c0/e56e610ae3bd1ca099244e01ee5eff502675ede4601d971b80fff993ad97236c80197340113f759e6ead501ee6a8d52648f6deef1332ce9f192c4720f4891f62
   languageName: node
   linkType: hard
 
@@ -3377,7 +2715,7 @@ __metadata:
   dependencies:
     "@lucide/vue": "npm:^1.66.0"
     "@playwright/test": "npm:^1.64.1"
-    mermaid: "npm:^12.2.0"
+    mermaid: "npm:^13.0.0"
     sharp: "npm:^0.35.0"
     svgo: "npm:^4.0.0"
     vite-plugin-image-optimizer: "npm:^2.0.2"

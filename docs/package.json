@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "@lucide/vue": "^1.66.0",
-    "mermaid": "^12.2.0",
+    "mermaid": "^13.0.0",
     "vitepress-openapi": "^0.2.0"
   },
   "resolutions": {
