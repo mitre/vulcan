@@ -16,7 +16,7 @@
     "svgo": "^4.0.0",
     "vite-plugin-image-optimizer": "^2.0.2",
     "vitepress": "2.0.0-alpha.19",
-    "vue": "^3.5.18"
+    "vue": "^3.5.48"
   },
   "dependencies": {
     "@lucide/vue": "^1.66.0",
