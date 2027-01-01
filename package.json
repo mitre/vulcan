@@ -35,7 +35,7 @@
     "@redocly/cli": "^2.47.0",
     "@vitejs/plugin-vue2": "^2.3.4",
     "@vitest/coverage-v8": "^5.0.5",
-    "@vue/test-utils": "1",
+    "@vue/test-utils": "2",
     "chokidar-cli": "^3.0.0",
     "concurrently": "^10.0.6",
     "esbuild": "^0.28.2",
